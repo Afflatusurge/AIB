@@ -16,7 +16,17 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 // `PUBLIC_*` mirrors are optional for client-side bundling.
 
 function resolve(name: string): string {
-  const metaEnv = (import.meta as any)?.env?.[name];
+  const astroEnv: Record<string, string | undefined> = {
+    SUPABASE_URL: import.meta.env.SUPABASE_URL,
+    PUBLIC_SUPABASE_URL: import.meta.env.PUBLIC_SUPABASE_URL,
+    SUPABASE_PUBLISHABLE_KEY: import.meta.env.SUPABASE_PUBLISHABLE_KEY,
+    PUBLIC_SUPABASE_PUBLISHABLE_KEY: import.meta.env.PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+    SUPABASE_ANON_KEY: import.meta.env.SUPABASE_ANON_KEY,
+    PUBLIC_SUPABASE_ANON_KEY: import.meta.env.PUBLIC_SUPABASE_ANON_KEY,
+    SUPABASE_SECRET_KEY: import.meta.env.SUPABASE_SECRET_KEY,
+    SUPABASE_SERVICE_ROLE_KEY: import.meta.env.SUPABASE_SERVICE_ROLE_KEY,
+  };
+  const metaEnv = astroEnv[name];
   if (metaEnv) return metaEnv as string;
   return (globalThis as any)?.process?.env?.[name] || '';
 }

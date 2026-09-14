@@ -304,6 +304,502 @@ export const NEWS_SOURCES: NewsSourceDefinition[] = [
     excludeTerms: ['partnership', 'customer', 'funding'],
   },
   {
+    "slug": "suno",
+    "name": "Suno",
+    "entity": "Suno",
+    "products": [
+      "Suno"
+    ],
+    "domains": [
+      "suno.com"
+    ],
+    "adapter": "html_links",
+    "pageUrl": "https://suno.com/blog",
+    "allowedPathPrefixes": [
+      "/blog/"
+    ],
+    "reliability": "A",
+    "kind": "official_release",
+    "independent": false,
+    "allowDiscovery": true,
+    "allowAutoPublish": true,
+    "requiresCorroboration": false,
+    "mustWatch": true,
+    "watchPriority": "P0",
+    "excludeTerms": [
+      "customer story",
+      "funding",
+      "partnership",
+      "how to",
+      "guide to",
+      "tutorial",
+      "reviewed",
+      "alternatives"
+    ]
+  },
+  {
+    "slug": "higgsfield",
+    "name": "Higgsfield",
+    "entity": "Higgsfield",
+    "products": [
+      "Higgsfield"
+    ],
+    "domains": [
+      "higgsfield.ai"
+    ],
+    "adapter": "sitemap",
+    "pageUrl": "https://higgsfield.ai/blog/sitemap.xml",
+    "allowedPathPrefixes": [
+      "/blog/",
+      "/Blog/"
+    ],
+    "reliability": "A",
+    "kind": "official_release",
+    "independent": false,
+    "allowDiscovery": true,
+    "allowAutoPublish": true,
+    "requiresCorroboration": false,
+    "mustWatch": true,
+    "watchPriority": "P0",
+    "excludeTerms": [
+      "customer story",
+      "funding",
+      "partnership",
+      "how to",
+      "guide to",
+      "tutorial",
+      "reviewed",
+      "alternatives"
+    ]
+  },
+  {
+    "slug": "heygen",
+    "name": "HeyGen",
+    "entity": "HeyGen",
+    "products": [
+      "HeyGen",
+      "Avatar",
+      "Video Agent"
+    ],
+    "domains": [
+      "heygen.com"
+    ],
+    "adapter": "html_links",
+    "pageUrl": "https://www.heygen.com/blog/category/product-updates",
+    "allowedPathPrefixes": [
+      "/blog/"
+    ],
+    "reliability": "A",
+    "kind": "official_release",
+    "independent": false,
+    "allowDiscovery": true,
+    "allowAutoPublish": true,
+    "requiresCorroboration": false,
+    "mustWatch": true,
+    "watchPriority": "P0",
+    "excludeTerms": [
+      "customer story",
+      "funding",
+      "partnership",
+      "how to",
+      "guide to",
+      "tutorial",
+      "reviewed",
+      "alternatives"
+    ]
+  },
+  {
+    "slug": "midjourney",
+    "name": "Midjourney",
+    "entity": "Midjourney",
+    "products": [
+      "Midjourney"
+    ],
+    "domains": [
+      "midjourney.com"
+    ],
+    "adapter": "rss",
+    "pageUrl": "https://updates.midjourney.com/",
+    "allowedPathPrefixes": [],
+    "reliability": "A",
+    "kind": "official_release",
+    "independent": false,
+    "allowDiscovery": true,
+    "allowAutoPublish": true,
+    "requiresCorroboration": false,
+    "mustWatch": true,
+    "watchPriority": "P0",
+    "excludeTerms": [
+      "customer story",
+      "funding",
+      "partnership",
+      "how to",
+      "guide to",
+      "tutorial",
+      "reviewed",
+      "alternatives"
+    ],
+    "feedUrl": "https://updates.midjourney.com/rss/"
+  },
+  {
+    "slug": "black-forest-labs",
+    "name": "Black Forest Labs",
+    "entity": "Black Forest Labs",
+    "products": [
+      "FLUX"
+    ],
+    "domains": [
+      "bfl.ai",
+      "blackforestlabs.ai"
+    ],
+    "adapter": "html_links",
+    "pageUrl": "https://bfl.ai/blog",
+    "allowedPathPrefixes": [
+      "/blog/"
+    ],
+    "reliability": "A",
+    "kind": "official_release",
+    "independent": false,
+    "allowDiscovery": true,
+    "allowAutoPublish": true,
+    "requiresCorroboration": false,
+    "mustWatch": true,
+    "watchPriority": "P0",
+    "excludeTerms": [
+      "customer story",
+      "funding",
+      "partnership",
+      "how to",
+      "guide to",
+      "tutorial",
+      "reviewed",
+      "alternatives"
+    ]
+  },
+  {
+    "slug": "cursor",
+    "name": "Cursor",
+    "entity": "Cursor",
+    "includeTerms": [""],
+    "products": [
+      "Cursor"
+    ],
+    "domains": [
+      "cursor.com"
+    ],
+    "adapter": "html_links",
+    "pageUrl": "https://cursor.com/changelog",
+    "allowedPathPrefixes": [
+      "/changelog/"
+    ],
+    "reliability": "A",
+    "kind": "official_release",
+    "independent": false,
+    "allowDiscovery": true,
+    "allowAutoPublish": true,
+    "requiresCorroboration": false,
+    "mustWatch": true,
+    "watchPriority": "P0",
+    "excludeTerms": [
+      "customer story",
+      "funding",
+      "partnership",
+      "how to",
+      "guide to",
+      "tutorial",
+      "reviewed",
+      "alternatives"
+    ]
+  },
+  {
+    "slug": "cognition",
+    "name": "Cognition",
+    "entity": "Cognition",
+    "products": [
+      "Devin",
+      "Windsurf"
+    ],
+    "domains": [
+      "cognition.com",
+      "cognition.ai"
+    ],
+    "adapter": "html_links",
+    "pageUrl": "https://cognition.com/blog",
+    "allowedPathPrefixes": [
+      "/blog/"
+    ],
+    "reliability": "A",
+    "kind": "official_release",
+    "independent": false,
+    "allowDiscovery": true,
+    "allowAutoPublish": true,
+    "requiresCorroboration": false,
+    "mustWatch": true,
+    "watchPriority": "P0",
+    "excludeTerms": [
+      "customer story",
+      "funding",
+      "partnership",
+      "how to",
+      "guide to",
+      "tutorial",
+      "reviewed",
+      "alternatives"
+    ]
+  },
+  {
+    "slug": "replit",
+    "name": "Replit",
+    "entity": "Replit",
+    "products": [
+      "Replit",
+      "Agent"
+    ],
+    "domains": [
+      "replit.com"
+    ],
+    "adapter": "html_links",
+    "pageUrl": "https://replit.com/blog",
+    "allowedPathPrefixes": [
+      "/blog/"
+    ],
+    "reliability": "A",
+    "kind": "official_release",
+    "independent": false,
+    "allowDiscovery": true,
+    "allowAutoPublish": true,
+    "requiresCorroboration": false,
+    "mustWatch": true,
+    "watchPriority": "P0",
+    "excludeTerms": [
+      "customer story",
+      "funding",
+      "partnership",
+      "how to",
+      "guide to",
+      "tutorial",
+      "reviewed",
+      "alternatives"
+    ]
+  },
+  {
+    "slug": "perplexity",
+    "name": "Perplexity",
+    "entity": "Perplexity",
+    "products": [
+      "Perplexity",
+      "Comet",
+      "Sonar"
+    ],
+    "domains": [
+      "perplexity.ai"
+    ],
+    "adapter": "web_search",
+    "pageUrl": "https://www.perplexity.ai/hub/blog",
+    "allowedPathPrefixes": [
+      "/hub/blog/"
+    ],
+    "reliability": "A",
+    "kind": "official_release",
+    "independent": false,
+    "allowDiscovery": true,
+    "allowAutoPublish": true,
+    "requiresCorroboration": false,
+    "mustWatch": true,
+    "watchPriority": "P0",
+    "excludeTerms": [
+      "customer story",
+      "funding",
+      "partnership",
+      "how to",
+      "guide to",
+      "tutorial",
+      "reviewed",
+      "alternatives"
+    ]
+  },
+  {
+    "slug": "nvidia",
+    "name": "NVIDIA",
+    "entity": "NVIDIA",
+    "products": [
+      "Nemotron",
+      "NIM",
+      "NeMo",
+      "CUDA",
+      "Blackwell",
+      "Rubin"
+    ],
+    "domains": [
+      "nvidia.com"
+    ],
+    "adapter": "rss",
+    "pageUrl": "https://blogs.nvidia.com/",
+    "allowedPathPrefixes": [
+      "/blog/"
+    ],
+    "reliability": "A",
+    "kind": "official_release",
+    "independent": false,
+    "allowDiscovery": true,
+    "allowAutoPublish": true,
+    "requiresCorroboration": false,
+    "mustWatch": true,
+    "watchPriority": "P0",
+    "excludeTerms": [
+      "customer story",
+      "funding",
+      "partnership",
+      "how to",
+      "guide to",
+      "tutorial",
+      "reviewed",
+      "alternatives"
+    ],
+    "feedUrl": "https://blogs.nvidia.com/feed/"
+  },
+  {
+    "slug": "kimi",
+    "name": "Moonshot AI / Kimi",
+    "entity": "Moonshot AI / Kimi",
+    "products": [
+      "Kimi"
+    ],
+    "domains": [
+      "kimi.ai",
+      "kimi.com",
+      "moonshot.ai"
+    ],
+    "adapter": "html_links",
+    "pageUrl": "https://www.kimi.ai/blog/",
+    "allowedPathPrefixes": [
+      "/blog/"
+    ],
+    "reliability": "A",
+    "kind": "official_release",
+    "independent": false,
+    "allowDiscovery": true,
+    "allowAutoPublish": true,
+    "requiresCorroboration": false,
+    "mustWatch": true,
+    "watchPriority": "P0",
+    "excludeTerms": [
+      "customer story",
+      "funding",
+      "partnership",
+      "how to",
+      "guide to",
+      "tutorial",
+      "reviewed",
+      "alternatives"
+    ]
+  },
+  {
+    "slug": "minimax",
+    "name": "MiniMax",
+    "entity": "MiniMax",
+    "products": [
+      "MiniMax",
+      "Hailuo"
+    ],
+    "domains": [
+      "minimax.io"
+    ],
+    "adapter": "web_search",
+    "pageUrl": "https://www.minimax.io/news",
+    "allowedPathPrefixes": [
+      "/news/"
+    ],
+    "reliability": "A",
+    "kind": "official_release",
+    "independent": false,
+    "allowDiscovery": true,
+    "allowAutoPublish": true,
+    "requiresCorroboration": false,
+    "mustWatch": true,
+    "watchPriority": "P0",
+    "excludeTerms": [
+      "customer story",
+      "funding",
+      "partnership",
+      "how to",
+      "guide to",
+      "tutorial",
+      "reviewed",
+      "alternatives"
+    ]
+  },
+  {
+    "slug": "z-ai",
+    "name": "Z.ai / Zhipu",
+    "entity": "Z.ai / Zhipu",
+    "products": [
+      "GLM",
+      "Z.ai"
+    ],
+    "domains": [
+      "z.ai"
+    ],
+    "adapter": "web_search",
+    "pageUrl": "https://z.ai/blog",
+    "allowedPathPrefixes": [
+      "/blog/"
+    ],
+    "reliability": "A",
+    "kind": "official_release",
+    "independent": false,
+    "allowDiscovery": true,
+    "allowAutoPublish": true,
+    "requiresCorroboration": false,
+    "mustWatch": true,
+    "watchPriority": "P0",
+    "excludeTerms": [
+      "customer story",
+      "funding",
+      "partnership",
+      "how to",
+      "guide to",
+      "tutorial",
+      "reviewed",
+      "alternatives"
+    ]
+  },
+  {
+    "slug": "kling",
+    "name": "Kuaishou / Kling",
+    "entity": "Kuaishou / Kling",
+    "products": [
+      "Kling"
+    ],
+    "domains": [
+      "ir.kuaishou.com",
+      "klingai.com"
+    ],
+    "adapter": "web_search",
+    "pageUrl": "https://ir.kuaishou.com/news-events/company-news",
+    "allowedPathPrefixes": [
+      "/news-releases/"
+    ],
+    "reliability": "A",
+    "kind": "official_release",
+    "independent": false,
+    "allowDiscovery": true,
+    "allowAutoPublish": true,
+    "requiresCorroboration": false,
+    "mustWatch": true,
+    "watchPriority": "P0",
+    "excludeTerms": [
+      "customer story",
+      "funding",
+      "partnership",
+      "how to",
+      "guide to",
+      "tutorial",
+      "reviewed",
+      "alternatives"
+    ]
+  },
+  {
     slug: 'techcrunch-ai',
     name: 'TechCrunch',
     domains: ['techcrunch.com'],
@@ -389,8 +885,13 @@ export function listDiscoveryFeeds(): NewsSourceDefinition[] {
   );
 }
 
+export const MAX_WATCHED_SOURCES = 28;
+
 export function listWatchedSources(): NewsSourceDefinition[] {
-  return NEWS_SOURCES.filter((source) =>
+  const sources = NEWS_SOURCES.filter((source) =>
     source.mustWatch && source.allowDiscovery && source.adapter !== 'policy_only'
   );
+  if (sources.filter((source) => source.adapter === 'web_search').length > 7) throw new Error('Watchlist exceeds the seven-source search rotation');
+  if (sources.length > MAX_WATCHED_SOURCES) throw new Error('Watchlist exceeds the 28-source budget');
+  return sources;
 }

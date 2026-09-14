@@ -16,8 +16,8 @@
 //      fail OPEN on timeouts / bot-blocking (403/429) so flaky networks
 //      don't zero out a good run.
 
-import type { StructuredBrief } from './openai-brief';
-import { findNewsSourceByUrl } from '../config/news-sources';
+import type { StructuredBrief } from './openai-brief.ts';
+import { findNewsSourceByUrl } from '../config/news-sources.ts';
 
 export interface QualityVerdict {
   ok: boolean;
@@ -37,6 +37,18 @@ const VAGUE_TITLE_PATTERNS: RegExp[] = [
   /\bpractical\s+solutions?\s+for\b/i,
   /\bnew\s+ai\s+tools?\s+(emerge|arrive|launch)\b/i,
   /\bai\s+(landscape|ecosystem)\b/i,
+];
+
+const ROLE_SENSITIVE_PATTERN =
+  /\b(attack(?:ed|s|ing)?|hack(?:ed|s|ing)?|breach(?:ed|es|ing)?|sue[ds]?|lawsuit|acquir(?:e|ed|es|ing)|buy(?:s|ing)?|bought|ban(?:ned|s|ning)?|fine[ds]?|investigat(?:e|ed|es|ing|ion))\b/i;
+
+const META_EDITORIAL_PATTERNS: RegExp[] = [
+  /\b(?:first|we must|it is important to|this needs to)\s+(?:clarify|make clear|point out)\b/i,
+  /(?:先|首先).{0,6}(?:说清楚|讲清楚|澄清|厘清)/,
+  /必须.{0,6}(?:说清楚|讲清楚|澄清|厘清)/,
+  /需要指出的是/,
+  /まず.{0,10}(?:明確に|整理して|確認して)/,
+  /明確にしておく必要/,
 ];
 
 // Placeholder / unusable source hosts.
@@ -104,6 +116,62 @@ export function checkBriefContent(brief: StructuredBrief): QualityVerdict {
   const title = brief.en?.title || '';
   const snippet = brief.en?.snippet || '';
   const bodyText = (brief.en?.body_html || '').replace(/<[^>]+>/g, ' ');
+  const factSheet = brief.fact_sheet;
+
+  if (brief.fact_check_status !== 'verified') {
+    reasons.push(`fact check status is ${brief.fact_check_status || 'missing'}`);
+  }
+  if (brief.quality_flags?.length) {
+    reasons.push(...brief.quality_flags.map((flag) => `fact check: ${flag}`));
+  }
+  if (brief.originality_check?.status !== 'verified') {
+    reasons.push(
+      `originality check status is ${brief.originality_check?.status || 'missing'}`
+    );
+  }
+  if (brief.originality_check?.flags?.length) {
+    reasons.push(
+      ...brief.originality_check.flags.map((flag) => `originality: ${flag}`)
+    );
+  }
+  if (!factSheet?.actor || !factSheet?.action || !factSheet?.target) {
+    reasons.push('fact sheet missing actor/action/target');
+  } else {
+    const actor = normalizeRole(factSheet.actor);
+    const target = normalizeRole(factSheet.target);
+    if (actor && target && actor === target) {
+      reasons.push('fact sheet actor and target collapse to the same entity');
+    }
+    for (const lang of ['en', 'zh', 'ja'] as const) {
+      const text = `${brief[lang]?.title || ''} ${brief[lang]?.snippet || ''} ${brief[lang]?.what_happened || ''}`;
+      const actorAnchor = entityAnchor(factSheet.actor);
+      const targetAnchor = entityAnchor(factSheet.target);
+      if (actorAnchor && !text.toLowerCase().includes(actorAnchor)) {
+        reasons.push(`${lang} summary omits actor anchor "${actorAnchor}"`);
+      }
+      if (targetAnchor && !text.toLowerCase().includes(targetAnchor)) {
+        reasons.push(`${lang} summary omits target anchor "${targetAnchor}"`);
+      }
+      if ((brief[lang]?.key_facts || []).length < 2) {
+        reasons.push(`${lang} key facts are missing or too sparse`);
+      }
+    }
+  }
+  if (
+    ROLE_SENSITIVE_PATTERN.test(`${title} ${snippet} ${factSheet?.action || ''}`) &&
+    brief.source_depth !== 'full_text'
+  ) {
+    reasons.push('role-sensitive event requires a full source text pack');
+  }
+  for (const lang of ['en', 'zh', 'ja'] as const) {
+    const editorialText = [
+      brief[lang]?.commentary || '',
+      brief[lang]?.body_html || '',
+    ].join(' ').replace(/<[^>]+>/g, ' ');
+    if (META_EDITORIAL_PATTERNS.some((pattern) => pattern.test(editorialText))) {
+      reasons.push(`${lang} uses meta-editorial framing instead of stating the fact directly`);
+    }
+  }
 
   for (const pattern of VAGUE_TITLE_PATTERNS) {
     if (pattern.test(title)) {
@@ -142,6 +210,25 @@ export function checkBriefContent(brief: StructuredBrief): QualityVerdict {
   }
 
   return { ok: reasons.length === 0, reasons };
+}
+
+function normalizeRole(value: string): string {
+  return value
+    .toLowerCase()
+    .replace(/\b(models?|agents?|systems?|platform|infrastructure|company|team)\b/g, ' ')
+    .replace(/[^a-z0-9\u3400-\u9fff]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function entityAnchor(value: string): string {
+  const tokens = value
+    .split(/[^A-Za-z0-9.-]+/)
+    .map((token) => token.trim())
+    .filter(Boolean)
+    .filter((token) => !/^(the|a|an|model|models|agent|agents|system|systems|company|team|infrastructure)$/i.test(token));
+  if (tokens.length === 0) return '';
+  return tokens.slice(0, 2).join(' ').toLowerCase();
 }
 
 // ── 2. Cross-day title dedupe ────────────────────────────────

@@ -1,4 +1,6 @@
 ---
+import SiteIcons from '../../../components/SiteIcons.astro';
+
 export const prerender = false;
 
 const lang = Astro.params.lang || 'zh';
@@ -23,7 +25,7 @@ Astro.response.headers.set(
     <meta name="viewport" content="width=device-width" />
     <meta name="robots" content="noindex,nofollow,noarchive" />
     <title>Editorial Desk · AIandBusiness</title>
-    <link rel="icon" href="/favicon.svg" />
+    <SiteIcons />
     <style is:global>
       :root {
         color-scheme: light;

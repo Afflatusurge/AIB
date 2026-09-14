@@ -1,0 +1,14 @@
+---
+// Bump this value whenever the icon artwork changes. Safari keeps favicon
+// resources cached aggressively across page navigations, even after deploys.
+const faviconVersion = '20260727-2';
+const iconUrl = (path: string) => `${path}?v=${faviconVersion}`;
+---
+
+<link rel="icon" type="image/svg+xml" href={iconUrl('/favicon.svg')} sizes="any" />
+<link rel="icon" type="image/png" href={iconUrl('/favicon-32x32.png')} sizes="32x32" />
+<link rel="icon" type="image/png" href={iconUrl('/favicon-16x16.png')} sizes="16x16" />
+<link rel="shortcut icon" href={iconUrl('/favicon.ico')} />
+<link rel="apple-touch-icon" href={iconUrl('/apple-touch-icon.png')} sizes="180x180" />
+<link rel="manifest" href={iconUrl('/site.webmanifest')} />
+<meta name="theme-color" content="#f6f0e6" />

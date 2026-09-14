@@ -22,19 +22,36 @@ const nextBrief = idx >= 0 && idx < allBriefs.length - 1 ? allBriefs[idx + 1] : 
 const relatedBriefs = allBriefs.filter((b) => b.id !== brief.id).slice(0, 3);
 
 const bodyHtml = brief.bodyHtml || '';
-const headingMatches = Array.from(bodyHtml.matchAll(/<h2>(.*?)<\/h2>/g));
+const headingMatches = Array.from(bodyHtml.matchAll(/<h([23])>(.*?)<\/h\1>/g));
 const headingItems = headingMatches.map((match, i) => ({
   id: `section-${i + 1}`,
-  title: match[1].replace(/<[^>]+>/g, ''),
+  level: match[1],
+  title: match[2].replace(/<[^>]+>/g, ''),
 }));
 const headingQueue = [...headingItems];
 const processedBodyHtml = headingMatches.length
-  ? bodyHtml.replace(/<h2>/g, () => {
+  ? bodyHtml.replace(/<h([23])>/g, (_match, level) => {
       const h = headingQueue.shift();
-      return h ? `<h2 id="${h.id}">` : '<h2>';
+      return h ? `<h${level} id="${h.id}">` : `<h${level}>`;
     })
   : bodyHtml;
 const hasBodyContent = !!processedBodyHtml.trim();
+const bodyText = processedBodyHtml.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+const readingMinutes = Math.max(
+  2,
+  Math.ceil(lang === 'en' ? bodyText.split(/\s+/).filter(Boolean).length / 180 : bodyText.length / 420)
+);
+
+const keyFacts = (brief.keyFacts || [])
+  .map((fact: any) => {
+    if (typeof fact === 'string') return { value: '•', label: fact };
+    return {
+      value: String(fact?.value || fact?.title || '').trim(),
+      label: String(fact?.label || fact?.text || fact?.description || '').trim(),
+    };
+  })
+  .filter((fact) => fact.value && fact.label)
+  .slice(0, 4);
 
 Astro.response.headers.set(
   'Cache-Control',
@@ -47,6 +64,10 @@ const uiText = {
   whyItMatters: lang === 'zh' ? '为什么重要' : lang === 'ja' ? 'なぜ重要か' : 'Why it matters',
   editorsNote: lang === 'zh' ? '编辑注记' : lang === 'ja' ? '編集メモ' : 'Editor’s note',
   whyNow: lang === 'zh' ? '为什么是现在' : lang === 'ja' ? 'なぜ今か' : 'Why now',
+  conclusion: lang === 'zh' ? '先看结论' : lang === 'ja' ? '先に結論' : 'Start with the conclusion',
+  keyFacts: lang === 'zh' ? '关键事实' : lang === 'ja' ? '重要な事実' : 'Key facts',
+  evidenceNote: lang === 'zh' ? '事实与判断分开呈现' : lang === 'ja' ? '事実と判断を分けて表示' : 'Facts separated from judgment',
+  minutes: lang === 'zh' ? `${readingMinutes} 分钟阅读` : lang === 'ja' ? `${readingMinutes}分で読めます` : `${readingMinutes} min read`,
   thisBrief: lang === 'zh' ? '本篇简报' : lang === 'ja' ? 'このブリーフ' : 'This brief',
   onThisPage: lang === 'zh' ? '本页目录' : lang === 'ja' ? 'このページ' : 'On this page',
   moreFromDaily: lang === 'zh' ? '更多每日简报' : lang === 'ja' ? 'さらに読むデイリーブリーフ' : 'More from daily',
@@ -54,6 +75,7 @@ const uiText = {
   summary: lang === 'zh' ? '摘要' : lang === 'ja' ? '要約' : 'Summary',
   editorialNote: lang === 'zh' ? '编辑说明' : lang === 'ja' ? '編集コメント' : 'Editorial note',
   source: lang === 'zh' ? '来源' : lang === 'ja' ? '参照元' : 'Source',
+  sourceTier: lang === 'zh' ? '来源等级' : lang === 'ja' ? '情報源レベル' : 'Source tier',
   sourceType: lang === 'zh' ? '来源类型' : lang === 'ja' ? '情報源の種類' : 'Source type',
   verification: lang === 'zh' ? '核实状态' : lang === 'ja' ? '確認状況' : 'Verification',
   officialSource: lang === 'zh' ? '官方来源' : lang === 'ja' ? '公式情報源' : 'Official source',
@@ -64,18 +86,6 @@ const uiText = {
   caveat: lang === 'zh' ? '边界与口径' : lang === 'ja' ? '留意点' : 'Caveat',
   readOriginalCoverage: lang === 'zh' ? '查看原始报道 →' : lang === 'ja' ? '元記事を読む →' : 'Read the original coverage →',
 } as const;
-
-const summaryCards = [
-  { label: uiText.signal, value: brief.category || 'AI' },
-  { label: uiText.impact, value: brief.impact || 'Notable' },
-  {
-    label: uiText.whyItMatters,
-    value: brief.whyItMatters || brief.commentary || brief.snippet ||
-      (lang === 'zh' ? '关键不是消息本身，而是它会改变独立创业者接下来该关注什么。'
-        : lang === 'ja' ? '重要なのはニュースそのものではなく、次に何へ注意を向けるべきかが変わる点です。'
-          : 'What matters is not the headline alone, but what it changes for solo builders next.'),
-  },
-];
 const recommendationIntro = lang === 'zh'
   ? '从当前信号继续延伸，看更多值得判断的更新。'
   : lang === 'ja'
@@ -94,6 +104,8 @@ const sourceKindLabel = brief.sourceKind === 'official_release'
 
 const verificationLabel = brief.verificationStatus === 'official_release_verified'
   ? (lang === 'zh' ? '官方发布已核实' : lang === 'ja' ? '公式リリース確認済み' : 'Official release verified')
+  : brief.verificationStatus === 'cross_source_verified'
+    ? (lang === 'zh' ? '多来源交叉核实' : lang === 'ja' ? '複数情報源で確認済み' : 'Cross-source verified')
   : brief.verificationStatus === 'source_verified'
     ? (lang === 'zh' ? '来源已核实' : lang === 'ja' ? '情報源確認済み' : 'Source verified')
     : brief.verificationStatus === 'legacy_unverified'
@@ -102,109 +114,65 @@ const verificationLabel = brief.verificationStatus === 'official_release_verifie
 ---
 
 <Layout title={`${brief.title} - ${t('site.name')}`} description={brief.snippet || brief.whyItMatters || undefined}>
-  <section class="page-section">
+  <section class="page-section brief-page">
     <div class="container">
-      <article class="article-shell fade-in">
-        <header class="article-hero">
-          <div class="article-tags">
-            <span class="card-badge">{brief.category || 'AI'}</span>
-            {brief.impact && <span class="card-badge impact-major">{brief.impact}</span>}
-            {brief.contentKind === 'release' && <span class="card-badge release-badge">{uiText.release}</span>}
-            {brief.sourceKind === 'official_release' && <span class="card-badge source-badge">{uiText.officialSource}</span>}
+      <article class="article-shell brief-article fade-in">
+        <header class="brief-hero">
+          <div class="brief-overline">
+            <span>{t('nav.daily')}</span>
+            <span>{brief.category || 'AI'}</span>
+            <span>{brief.impact || 'Notable'}</span>
+            <span>{uiText.minutes}</span>
           </div>
           <h1>{brief.title}</h1>
-          {brief.snippet && <p class="article-dek">{brief.snippet}</p>}
-          <div class="article-meta">
+          {brief.snippet && <p class="brief-dek">{brief.snippet}</p>}
+          <div class="brief-meta">
             <time datetime={brief.date}>{brief.date}</time>
-            <span>·</span>
-            <span>{brief.category}</span>
-            {brief.sourceName && <><span>·</span><span>{brief.sourceName}</span></>}
-            {brief.sourcePublishedDate && (
-              <><span>·</span><span>{uiText.sourcePublished} {brief.sourcePublishedDate}</span></>
-            )}
-          </div>
-          <div class="article-lead-grid">
-            <div class="article-lead-note">
-              <p class="article-lead-label">{uiText.editorsNote}</p>
-              <p>{brief.commentary || brief.whyItMatters || brief.snippet}</p>
-            </div>
-            <div class="article-lead-note alt">
-              <p class="article-lead-label">{uiText.whyNow}</p>
-              <p>{brief.whyItMatters || brief.snippet || brief.commentary}</p>
-            </div>
+            {brief.sourceName && <span>{brief.sourceName}</span>}
+            {brief.sourcePublishedDate && <span>{uiText.sourcePublished} {brief.sourcePublishedDate}</span>}
+            {brief.contentKind === 'release' && <span>{uiText.release}</span>}
           </div>
         </header>
 
-        <div class="article-layout">
-          <aside class="article-rail">
-            <div class="rail-card">
-              <p class="rail-label">{uiText.thisBrief}</p>
-              <ul class="rail-list">
-                <li><strong>{lang === 'zh' ? '栏目' : lang === 'ja' ? '欄' : 'Desk'}</strong><span>{t('nav.daily')}</span></li>
-                <li><strong>{lang === 'zh' ? '类别' : lang === 'ja' ? '分類' : 'Category'}</strong><span>{brief.category || 'AI'}</span></li>
-                <li><strong>{lang === 'zh' ? '影响' : lang === 'ja' ? '影響' : 'Impact'}</strong><span>{brief.impact || 'Notable'}</span></li>
-                {sourceKindLabel && <li><strong>{uiText.sourceType}</strong><span>{sourceKindLabel}</span></li>}
-                {verificationLabel && <li><strong>{uiText.verification}</strong><span>{verificationLabel}</span></li>}
-              </ul>
-              {brief.sourceUrl && (
-                <a class="rail-link" href={brief.sourceUrl} target="_blank" rel="noopener">
-                  {lang === 'zh' ? '查看原始来源 →' : lang === 'ja' ? '元ソースを見る →' : 'View source →'}
-                </a>
+        <div class={`brief-reading-layout ${headingItems.length < 2 ? 'without-toc' : ''}`}>
+          <div class="brief-reading-column">
+            <section class="brief-conclusion">
+              <div class="brief-section-label">{uiText.conclusion}</div>
+              <p class="brief-conclusion-copy">{brief.commentary || brief.whatHappened || brief.snippet}</p>
+              {brief.whyItMatters && (
+                <p class="brief-why">
+                  <strong>{uiText.whyItMatters}</strong>
+                  <span>{brief.whyItMatters}</span>
+                </p>
               )}
-            </div>
-            {headingItems.length > 0 && (
-              <div class="rail-card">
-                <p class="rail-label">{uiText.onThisPage}</p>
-                <ul class="related-list">
-                  {headingItems.map((item) => (
-                    <li><a href={`#${item.id}`}>{item.title}</a></li>
-                  ))}
-                </ul>
-              </div>
-            )}
-            {relatedBriefs.length > 0 && (
-              <div class="rail-card">
-                <p class="rail-label">{uiText.moreFromDaily}</p>
-                <ul class="related-list">
-                  {relatedBriefs.map((item) => (
-                    <li><a href={`/${lang}/daily/${item.slug || item.id}/`}>{item.title}</a></li>
-                  ))}
-                </ul>
-              </div>
-            )}
-          </aside>
+            </section>
 
-          <div class="article-column">
-            {(sourceKindLabel || verificationLabel) && (
-              <div class="article-trust-strip">
-                {sourceKindLabel && <span>{sourceKindLabel}</span>}
-                {brief.sourceReliability && <span>{lang === 'zh' ? '来源等级' : lang === 'ja' ? '情報源レベル' : 'Source tier'} {brief.sourceReliability}</span>}
-                {verificationLabel && <span>{uiText.verification}: {verificationLabel}</span>}
-              </div>
+            {keyFacts.length > 0 && (
+              <section class="brief-facts" aria-labelledby="brief-facts-title">
+                <div class="brief-facts-head">
+                  <h2 id="brief-facts-title">{uiText.keyFacts}</h2>
+                  <span>{uiText.evidenceNote}</span>
+                </div>
+                <div class="brief-facts-grid">
+                  {keyFacts.map((fact) => (
+                    <div class="brief-fact">
+                      <strong>{fact.value}</strong>
+                      <p>{fact.label}</p>
+                    </div>
+                  ))}
+                </div>
+              </section>
             )}
-            <div class="summary-grid">
-              {summaryCards.map((card) => (
-                <section class="summary-card">
-                  <p class="summary-label">{card.label}</p>
-                  <div class="summary-value">{card.value}</div>
-                </section>
-              ))}
-            </div>
-            <div class="article-body">
+
+            <div class="article-body brief-body">
               {hasBodyContent ? (
                 <Fragment set:html={processedBodyHtml} />
               ) : (
                 <>
-                  {brief.snippet && (
+                  {brief.whatHappened && (
                     <>
                       <h2>{uiText.summary}</h2>
-                      <p>{brief.snippet}</p>
-                    </>
-                  )}
-                  {brief.commentary && (
-                    <>
-                      <h2>{uiText.editorialNote}</h2>
-                      <p>{brief.commentary}</p>
+                      <p>{brief.whatHappened}</p>
                     </>
                   )}
                   {brief.whyItMatters && (
@@ -213,77 +181,97 @@ const verificationLabel = brief.verificationStatus === 'official_release_verifie
                       <p>{brief.whyItMatters}</p>
                     </>
                   )}
-                  {brief.sourceUrl && (
-                    <>
-                      <h2>{uiText.source}</h2>
-                      <p>
-                        <a href={brief.sourceUrl} target="_blank" rel="noopener">
-                          {uiText.readOriginalCoverage}
-                        </a>
-                      </p>
-                    </>
-                  )}
                 </>
               )}
             </div>
+
             {(brief.actionNow || brief.watchNext || brief.caveat) && (
-              <div class="article-decision-grid">
+              <section class="brief-judgment" aria-label={uiText.editorsNote}>
                 {brief.actionNow && (
-                  <section class="article-decision-card">
-                    <p class="summary-label">{uiText.actionNow}</p>
+                  <div class="brief-judgment-row is-action">
+                    <h2>{uiText.actionNow}</h2>
                     <p>{brief.actionNow}</p>
-                  </section>
+                  </div>
                 )}
                 {brief.watchNext && (
-                  <section class="article-decision-card">
-                    <p class="summary-label">{uiText.watchNext}</p>
+                  <div class="brief-judgment-row">
+                    <h2>{uiText.watchNext}</h2>
                     <p>{brief.watchNext}</p>
-                  </section>
+                  </div>
                 )}
                 {brief.caveat && (
-                  <section class="article-decision-card caveat">
-                    <p class="summary-label">{uiText.caveat}</p>
+                  <div class="brief-judgment-row is-caveat">
+                    <h2>{uiText.caveat}</h2>
                     <p>{brief.caveat}</p>
-                  </section>
+                  </div>
                 )}
-              </div>
+              </section>
             )}
+
+            <footer class="brief-source-note">
+              <div>
+                <strong>{uiText.source}</strong>
+                <span>{[sourceKindLabel, brief.sourceReliability ? `${uiText.sourceTier} ${brief.sourceReliability}` : '', verificationLabel].filter(Boolean).join(' · ')}</span>
+              </div>
+              {brief.sourceNote && <p>{brief.sourceNote}</p>}
+              {brief.sourceUrl && (
+                <a href={brief.sourceUrl} target="_blank" rel="noopener">
+                  {uiText.readOriginalCoverage}
+                </a>
+              )}
+            </footer>
           </div>
+
+          {headingItems.length >= 2 && (
+            <aside class="brief-toc" aria-label={uiText.onThisPage}>
+              <p>{uiText.onThisPage}</p>
+              <ol>
+                {headingItems.map((item, index) => (
+                  <li>
+                    <a href={`#${item.id}`}>
+                      <span>{String(index + 1).padStart(2, '0')}</span>
+                      {item.title}
+                    </a>
+                  </li>
+                ))}
+              </ol>
+            </aside>
+          )}
         </div>
 
         {(prevBrief || nextBrief) && (
-          <div class="article-nav">
+          <nav class="brief-neighbors" aria-label={lang === 'zh' ? '相邻简报' : lang === 'ja' ? '前後のブリーフ' : 'Adjacent briefs'}>
             {prevBrief ? (
-              <a href={`/${lang}/daily/${prevBrief.slug || prevBrief.id}/`} class="prev">
-                <div class="nav-label">← {lang === 'zh' ? '上一篇' : lang === 'ja' ? '前へ' : 'Previous'}</div>
-                <div class="nav-title">{prevBrief.title}</div>
+              <a href={`/${lang}/daily/${prevBrief.slug || prevBrief.id}/`}>
+                <span>← {lang === 'zh' ? '上一篇' : lang === 'ja' ? '前へ' : 'Previous'}</span>
+                <strong>{prevBrief.title}</strong>
               </a>
             ) : <div />}
             {nextBrief ? (
               <a href={`/${lang}/daily/${nextBrief.slug || nextBrief.id}/`} class="next">
-                <div class="nav-label">{lang === 'zh' ? '下一篇' : lang === 'ja' ? '次へ' : 'Next'} →</div>
-                <div class="nav-title">{nextBrief.title}</div>
+                <span>{lang === 'zh' ? '下一篇' : lang === 'ja' ? '次へ' : 'Next'} →</span>
+                <strong>{nextBrief.title}</strong>
               </a>
             ) : <div />}
-          </div>
+          </nav>
         )}
 
         {relatedBriefs.length > 0 && (
-          <section class="article-recommendations">
-            <div class="article-recommendations-head">
-              <p class="article-recommendations-kicker">{uiText.continueReading}</p>
+          <section class="brief-more">
+            <div class="brief-more-head">
+              <p>{uiText.continueReading}</p>
               <h2>{lang === 'zh' ? '更多今日信号' : lang === 'ja' ? 'さらに読む今日のシグナル' : 'More daily signals'}</h2>
-              <p>{recommendationIntro}</p>
+              <span>{recommendationIntro}</span>
             </div>
-            <div class="article-recommendations-grid">
-              {relatedBriefs.map((item) => (
-                <a href={`/${lang}/daily/${item.slug || item.id}/`} class="article-rec-card">
-                  <div class="article-rec-meta">
-                    <span>{item.category || 'AI'}</span>
-                    <span>{item.impact || 'Notable'}</span>
+            <div class="brief-more-list">
+              {relatedBriefs.map((item, index) => (
+                <a href={`/${lang}/daily/${item.slug || item.id}/`}>
+                  <span>{String(index + 1).padStart(2, '0')}</span>
+                  <div>
+                    <h3>{item.title}</h3>
+                    <p>{item.whyItMatters || item.commentary || item.snippet}</p>
                   </div>
-                  <h3>{item.title}</h3>
-                  <p>{item.whyItMatters || item.commentary || item.snippet}</p>
+                  <em>{item.category || 'AI'} →</em>
                 </a>
               ))}
             </div>

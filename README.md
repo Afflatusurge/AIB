@@ -49,7 +49,7 @@ If Notion is unavailable during build, the site falls back to mock data so the f
 Daily Brief is stored in Supabase and now has two server-side ingestion paths:
 
 - `/api/cron/ingest`: once-daily broad discovery, capped at three qualified stories.
-- `/api/cron/releases`: Watchlist monitor, scheduled by Supabase Cron every six hours.
+- `/api/cron/releases`: Watchlist monitor, scheduled by Supabase Cron twice daily (00:00 and 12:00 UTC).
 
 Both paths require `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`,
 `OPENAI_API_KEY`, and `CRON_SECRET`. Public brief reads additionally require
@@ -194,3 +194,19 @@ Push the Notion schema a bit further so article templates can rely on real edito
 - `featured`
 
 Once those fields are consistently populated, we can tighten the design again and reduce fallback copy throughout the site.
+
+### Watchlist budget (September 2026)
+
+The release monitor is capped at 28 official company sources, with at most six
+AI searches per pass. Seven search-dependent sources rotate across six slots;
+each is covered within two consecutive runs. The other 21 sources use direct HTML, RSS, or sitemap
+collection. Supabase Cron runs at 00:00 and 12:00 UTC. Each run attempts at most
+three release briefs (including failures); excess candidates remain queued.
+Candidates older than 72 hours are not automatically backfilled. Quota failures
+within that window may retry after billing is restored. A quota error stops the
+editor queue for that run. The separate broad discovery job remains once daily,
+with up to three briefs. These are call-count limits, not a fixed dollar budget.
+
+New sources: Suno, Higgsfield, HeyGen, Midjourney, Black Forest Labs, Cursor,
+Cognition, Replit, Perplexity, NVIDIA, Moonshot/Kimi, MiniMax, Z.ai, and Kling.
+Grok remains under xAI; Seedance remains under ByteDance Seed.

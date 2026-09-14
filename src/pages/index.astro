@@ -1,4 +1,6 @@
 ---
+import SiteIcons from '../components/SiteIcons.astro';
+
 const fallbackPath = '/en/';
 ---
 
@@ -8,6 +10,7 @@ const fallbackPath = '/en/';
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>AIandBusiness</title>
+    <SiteIcons />
     <meta http-equiv="refresh" content={`0;url=${fallbackPath}`} />
     <script is:inline define:vars={{ fallbackPath }}>
       (() => {

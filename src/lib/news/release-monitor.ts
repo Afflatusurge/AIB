@@ -9,6 +9,7 @@ import { publishBrief } from '../brief-ingest';
 import { runQualityGate } from '../brief-quality';
 import { supabaseAdmin } from '../supabase';
 import { classifyRelease } from './release-classifier';
+import { selectReleaseQueue, isQuotaFailure, selectSearchSources } from './release-budget';
 import {
   collectWatchSource,
   fetchArticleDetails,
@@ -546,13 +547,18 @@ export async function runReleaseMonitor(
     }
     activeSources.push({ source, stored });
   }
-  report.checkedSources = activeSources.length;
+  const paidSources = new Set(selectSearchSources(
+    activeSources.filter(({ source }) => source.adapter === 'web_search').map(({ source }) => source.slug), now
+  ));
+  const scheduledSources = activeSources.filter(({ source }) => source.adapter !== 'web_search' || paidSources.has(source.slug));
+  report.skipped += activeSources.length - scheduledSources.length;
+  report.checkedSources = scheduledSources.length;
 
   // Network collection is the slowest phase. Run independent sources in
   // parallel, then process/publish their entries sequentially so title
   // dedupe and editorial state stay deterministic.
   const collections = await Promise.all(
-    activeSources.map(async ({ source, stored }) => {
+    scheduledSources.map(async ({ source, stored }) => {
       try {
         const result = await collectWatchSource(
           source,
@@ -649,28 +655,9 @@ export async function runReleaseMonitor(
           continue;
         }
 
-        try {
-          const brief = await writeReleaseBrief({
-            source,
-            entry,
-            candidateId: candidate.id,
-            factSheet: candidate.factSheet,
-            eventType: classification.eventType,
-            priority: classification.priority,
-            qualityScore: candidate.score,
-            recentTitles,
-          });
-          await publishBrief(brief);
-          await setCandidateStatus(candidate.id, storedEntry.id, 'published');
-          publishedUrls.add(entry.url);
-          recentTitles.push(brief.en.title);
-          report.published++;
-        } catch (err: any) {
-          const message = err?.message || String(err);
-          await setCandidateStatus(candidate.id, storedEntry.id, 'failed', [message]);
-          report.failed++;
-          report.errors.push({ source: source.slug, url: entry.url, message });
-        }
+        // Persist the candidate first. A bounded queue below handles generation,
+        // including overflow on the next run, instead of spending per source.
+
       }
     } catch (err: any) {
       report.failed++;
@@ -678,6 +665,30 @@ export async function runReleaseMonitor(
         source: source.slug,
         message: err?.message || String(err),
       });
+    }
+  }
+
+  // Only three editor attempts per run, including failures. Direct source
+  // collection costs no LLM tokens; retries cannot turn into an unbounded loop.
+  const { data: pending, error: pendingError } = await supabaseAdmin()
+    .from('news_candidates')
+    .select('id, editorial_status, rejection_reasons, source_entries!inner(source_published_at)')
+    .in('editorial_status', ['researched', 'failed'])
+    .eq('priority', 'P0')
+    .gte('source_entries.source_published_at', new Date(now - maxAgeHours * 3_600_000).toISOString())
+    .order('created_at', { ascending: false })
+    .limit(100);
+  if (pendingError) throw new Error(`release queue lookup failed: ${pendingError.message}`);
+  const queue = selectReleaseQueue(pending || []);
+  for (const candidate of queue) {
+    try {
+      await publishReleaseCandidate(candidate.id);
+      report.published++;
+    } catch (err: any) {
+      const message = err?.message || String(err);
+      report.failed++;
+      report.errors.push({ message });
+      if (isQuotaFailure(message)) break;
     }
   }
 

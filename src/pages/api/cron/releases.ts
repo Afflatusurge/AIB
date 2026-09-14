@@ -1,6 +1,6 @@
 // Watchlist release monitor.
 //
-// Runs four times daily and checks official model/product sources separately
+// Runs twice daily and checks official model/product sources separately
 // from the broader Daily Brief discovery job. P0 releases may publish
 // automatically; incomplete or lower-priority events remain in needs_review.
 

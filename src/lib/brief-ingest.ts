@@ -17,6 +17,7 @@ import { runQualityGate, verifySourceUrl, isPlausibleSourceUrl } from './brief-q
 import { discoverFromRss } from './rss-discover';
 import { supabaseAdmin } from './supabase';
 import { findNewsSourceByUrl } from '../config/news-sources';
+import { fetchArticleDetails } from './news/source-collector';
 import { load } from 'cheerio';
 
 export interface IngestReport {
@@ -133,7 +134,12 @@ export async function runIngest(opts: { max?: number } = {}): Promise<IngestRepo
     rss: feed.length - verifiedItems.length,
   };
 
-  const generatedBriefs = feed.length > 0 ? await editBriefs(feed.slice(0, target)) : [];
+  const sourcePackedFeed = await Promise.all(
+    feed.slice(0, target).map(enrichSourcePack)
+  );
+  const generatedBriefs = sourcePackedFeed.length > 0
+    ? await editBriefs(sourcePackedFeed)
+    : [];
   const structurallyValid = generatedBriefs.filter(isAcceptableBrief);
   report.generated = structurallyValid.length;
 
@@ -186,6 +192,20 @@ export async function runIngest(opts: { max?: number } = {}): Promise<IngestRepo
   }
 
   return report;
+}
+
+async function enrichSourcePack(item: DiscoveredItem): Promise<DiscoveredItem> {
+  if (item.source_text?.trim()) return item;
+  const article = await fetchArticleDetails(item.url, 9000);
+  if (!article?.articleText?.trim()) return item;
+  return {
+    ...item,
+    source_text: [
+      `Source headline: ${article.title || item.title}`,
+      `Source summary: ${article.summary || item.summary}`,
+      `Source article text:\n${article.articleText.slice(0, 14000)}`,
+    ].join('\n\n'),
+  };
 }
 
 function isAcceptableBrief(brief: StructuredBrief): boolean {
@@ -269,6 +289,20 @@ export async function publishBrief(
       ...(s.event_type ? { event_type: s.event_type } : {}),
       ...(s.event_priority ? { event_priority: s.event_priority } : {}),
       ...(sourcePolicy.kind === 'official_release' ? { vendor_claims_possible: true } : {}),
+      source_depth: s.source_depth || 'summary_only',
+      fact_sheet: s.fact_sheet,
+      fact_check_status: s.fact_check_status || 'unavailable',
+      fact_check_flags: s.quality_flags || [],
+      originality_check: s.originality_check || {
+        status: 'unavailable',
+        source_similarity: 0,
+        longest_source_match_words: 0,
+        flags: ['originality_check_missing'],
+        method: 'english_6gram_source_overlap_v1',
+      },
+      editor_model: s.editor_model || null,
+      qa_model: s.qa_model || null,
+      prompt_version: s.prompt_version || 'brief-v5.1-direct-style',
     },
   };
 
@@ -287,17 +321,17 @@ export async function publishBrief(
     commentary: s[lang].commentary,
     why_it_matters: s[lang].why_it_matters,
     body_html: sanitizeBriefHtml(s[lang].body_html),
-    what_happened: s[lang].snippet || null,
-    key_facts: [],
-    action_now: s[lang].why_it_matters || null,
-    watch_next: null,
-    caveat: sourcePolicy.kind === 'official_release'
+    what_happened: s[lang].what_happened || s[lang].snippet || null,
+    key_facts: s[lang].key_facts || [],
+    action_now: s[lang].action_now || s[lang].why_it_matters || null,
+    watch_next: s[lang].watch_next || null,
+    caveat: s[lang].caveat || (sourcePolicy.kind === 'official_release'
       ? (lang === 'zh'
           ? '发布事实来自官方；性能与基准结论仍属于厂商口径，等待独立测试。'
           : lang === 'ja'
             ? 'リリース自体は公式情報で確認済みですが、性能やベンチマークはベンダー側の主張であり、独立検証が必要です。'
             : 'The release is confirmed by the official source; performance and benchmark claims still require independent testing.')
-      : null,
+      : null),
     source_note: sourcePolicy.kind === 'official_release'
       ? (lang === 'zh'
           ? `官方来源：${s.source_name}`
@@ -305,8 +339,11 @@ export async function publishBrief(
             ? `公式情報源：${s.source_name}`
             : `Official source: ${s.source_name}`)
       : null,
-    translation_status: 'generated',
-    translation_quality_flags: [],
+    translation_status: s.fact_check_status === 'verified' ? 'verified' : 'generated',
+    translation_quality_flags: [
+      ...(s.quality_flags || []),
+      ...(lang === 'en' ? (s.originality_check?.flags || []) : []),
+    ],
   })).filter((t) => t.title);
 
   if (translations.length === 0) throw new Error('model returned no translations');

@@ -220,12 +220,14 @@ function extractArticleText(html: string): {
 
 export async function fetchArticleDetails(
   url: string,
-  timeoutMs = 8000
+  timeoutMs = 8000,
+  listedPublishedAt?: string
 ): Promise<CollectedSourceEntry | null> {
   const page = await fetchPage(url, timeoutMs);
   if (!page.html) return null;
   const content = extractArticleText(page.html);
   const dates = extractDates(page.html);
+  dates.published ||= listedPublishedAt;
   // DeepSeek's official news routes encode their publication date as
   // newsYYMMDD. The page itself does not expose a machine-readable date.
   const encoded = new URL(url).pathname.match(/\/news\/news(\d{2})(\d{2})(\d{2})\/?$/i);
@@ -274,7 +276,7 @@ function isPotentialWatchLink(title: string, source: NewsSourceDefinition): bool
   const releaseLanguage =
     /\b(introduc(?:e|es|ed|ing)?|launch(?:es|ed|ing)?|release(?:s|d)?|unveil(?:s|ed|ing)?|available|availability|api|pricing|price|deprecat(?:e|ed|ion)|sunset|upgrade(?:s|d)?|version|open[- ]?source)\b/i.test(title)
     || /发布|上线|推出|价格|开源|リリース|提供開始/.test(title);
-  const versionedProduct = namedProduct && /\b\d+(?:[._-]\d+)*\b/.test(title);
+  const versionedProduct = namedProduct && /\b[a-z]*\d+(?:[._-]\d+)*\b/i.test(title);
   return !!(included || releaseLanguage || versionedProduct);
 }
 
@@ -306,21 +308,28 @@ async function collectHtmlLinks(
 
   const $ = load(page.html);
   const urls: string[] = [];
+  const listedDates = new Map<string, string>();
   const seen = new Set<string>();
-  $('a[href]').each((_, anchor) => {
+  $(source.slug === 'kimi' ? '.menu-card a[href]' : 'a[href]').each((_, anchor) => {
     if (urls.length >= maxLinks) return;
     const href = $(anchor).attr('href');
-    const title = cleanText($(anchor).text());
-    if (!href || title.length < 8) return;
+    const title = cleanText($(anchor).text() || $(anchor).attr('aria-label') || '');
+    if (!href || title.length < 4) return;
     if (!isPotentialWatchLink(title, source)) return;
     const absolute = canonicalizeNewsUrl(new URL(href, source.pageUrl).toString());
     if (!isAllowedArticleUrl(absolute, source) || seen.has(absolute)) return;
     seen.add(absolute);
+    // Kimi's official cards carry dates while the article JSON-LD omits them.
+    // Read the date from the same card, never from an image URL or today's date.
+    if (source.slug === 'kimi') {
+      const date = isoDate($(anchor).closest('.menu-card').find('.card-date').first().text());
+      if (date) listedDates.set(absolute, date);
+    }
     urls.push(absolute);
   });
 
   const settled = await Promise.allSettled(
-    urls.map((url) => fetchArticleDetails(url, timeoutMs))
+    urls.map((url) => fetchArticleDetails(url, timeoutMs, listedDates.get(url)))
   );
   const entries = settled
     .filter((result): result is PromiseFulfilledResult<CollectedSourceEntry | null> =>
