@@ -42,7 +42,7 @@ NOTION_DB_PLAYBOOKS_JA=
 NOTION_DB_PLAYBOOKS_ZH=
 ```
 
-If Notion is unavailable during build, the site falls back to mock data so the front end can still render.
+Tools, business analysis, and workflows never substitute mock articles when the CMS is unavailable. A configured Supabase publishing store is authoritative. Reviewed, version-controlled articles live in `src/content/reviewed`; see [editorial standards](docs/editorial/STANDARDS.md) for evidence requirements and publication rules. Daily Brief uses its existing pipeline.
 
 ## Daily Brief 3.0
 

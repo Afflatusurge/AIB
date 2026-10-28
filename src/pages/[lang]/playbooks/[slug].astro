@@ -1,8 +1,8 @@
 ---
 import Layout from '../../../layouts/Layout.astro';
 import Footer from '../../../components/Footer.astro';
+import EvidenceNote from '../../../components/EvidenceNote.astro';
 import { getPlaybookBySlug, listPlaybooks } from '../../../lib/content';
-import { getFallbackPlaybookContent } from '../../../lib/notion';
 import { getLangFromUrl, useTranslations } from '../../../i18n/utils';
 
 export const prerender = false;
@@ -29,7 +29,7 @@ const stripLegacyNoteSection = (html: string) =>
     '',
   );
 const bodyHtml = document.bodyHtml;
-const renderedBody = stripLegacyNoteSection(stripLegacySourceSection(bodyHtml || getFallbackPlaybookContent(lang, slug)));
+const renderedBody = stripLegacyNoteSection(stripLegacySourceSection(bodyHtml));
 const isSkill = playbook.kind === 'skill';
 const uiText = {
   outcome: lang === 'zh' ? '结果' : lang === 'ja' ? '成果' : 'Outcome',
@@ -66,6 +66,7 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=300, stale-while-r
               <p>{playbook.bestFor}</p>
             </div>
           </div>
+          <EvidenceNote item={playbook} lang={lang} />
         </header>
 
         <div class="article-layout">
@@ -101,21 +102,6 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=300, stale-while-r
           </aside>
 
           <div class="article-column">
-            <div class="summary-grid">
-              <section class="summary-card">
-                <p class="summary-label">{uiText.outcome}</p>
-                <div class="summary-value">{playbook.outcome}</div>
-              </section>
-              <section class="summary-card">
-                <p class="summary-label">{uiText.bestFor}</p>
-                <div class="summary-value">{playbook.bestFor}</div>
-              </section>
-              <section class="summary-card">
-                <p class="summary-label">{uiText.useWhen}</p>
-                <div class="summary-value">{playbook.useWhen}</div>
-              </section>
-            </div>
-
             <div class="article-body">
               {renderedBody && <Fragment set:html={renderedBody} />}
             </div>

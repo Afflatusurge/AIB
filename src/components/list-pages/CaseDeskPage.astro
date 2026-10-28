@@ -26,13 +26,13 @@ const categories = [...new Set(cases.map((cs) => cs.problemType || cs.industry).
 
 const ui = {
   home: t('nav.home'),
-  count: lang === 'zh' ? '真实案例' : lang === 'ja' ? '実例' : 'real builders',
+  count: lang === 'zh' ? '来源与方法' : lang === 'ja' ? '出典と方法' : 'sources & methods',
   lede:
     lang === 'zh'
-      ? '别人是怎么做成的？按问题和结果组织的案例库——收入、流程、可复制的做法。'
+      ? '从原始研究与业务材料中理解 AI 的作用。区分已知事实、编辑推断与尚待验证的结果。'
       : lang === 'ja'
-        ? '他の人はどうやって成功したのか。課題と成果で整理されたケースライブラリ。'
-        : 'How others actually made it work. A case library organized around problems and outcomes — revenue, workflow shifts, repeatable moves.',
+        ? '研究と業務資料から AI の効果を考えます。事実、編集上の推論、未検証の結果を分けて示します。'
+        : 'Understand AI through original research and business evidence. Facts, editorial inferences and unverified outcomes are distinguished.',
   all: lang === 'zh' ? '全部' : lang === 'ja' ? 'すべて' : 'All',
   breakdown: lang === 'zh' ? '案例拆解' : lang === 'ja' ? 'ケース分解' : 'Case breakdown',
   readCase: lang === 'zh' ? '阅读案例' : lang === 'ja' ? 'ケースを読む' : 'Read the case',
@@ -114,7 +114,7 @@ const ui = {
         </a>
       ))}
       {!leadCase && cases.length === 0 && (
-        <div class="empty-state">No case studies yet.</div>
+        <div class="empty-state">No analysis available yet.</div>
       )}
     </div>
 

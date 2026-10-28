@@ -34,10 +34,10 @@ const ui = {
   count: lang === 'zh' ? '分步指南' : lang === 'ja' ? 'ステップガイド' : 'step-by-step',
   lede:
     lang === 'zh'
-      ? 'Skills 是能变成收入的具体能力：工作流、工具栈、成本和上手时间。Playbooks 是完整的生意配方。都写给一个人的团队。'
+      ? '从一个具体任务开始：准备输入，按步骤执行，用验收标准检查结果。示例数据与实测结果会明确区分。'
       : lang === 'ja'
-        ? 'Skills は収入につながる具体的な能力（ワークフロー、ツール構成、コスト、習得時間）。Playbooks はビジネスのレシピ。どちらもチーム1人のために。'
-        : 'Skills are monetizable capabilities — workflow, stack, cost, ramp-up time. Playbooks are full business recipes. Both written for a team of one.',
+        ? '具体的なタスクから始め、入力を準備し、手順を実行し、合格基準で結果を確認します。サンプルと実測結果を区別して表示します。'
+        : 'Start with a concrete task: prepare the inputs, follow the steps, and check the output against acceptance criteria. Examples are labeled separately from measured results.',
   outcome: lang === 'zh' ? '能得到什么' : lang === 'ja' ? '得られる結果' : 'Outcome',
   bestFor: lang === 'zh' ? '适合谁' : lang === 'ja' ? '向いている人' : 'Best for',
   whyNow: lang === 'zh' ? '为什么现在' : lang === 'ja' ? '今読む理由' : 'Why now',
@@ -46,11 +46,11 @@ const ui = {
   skillsTitle: lang === 'zh' ? 'Skills · 值得投入的能力' : lang === 'ja' ? 'Skills · 身につける価値のある能力' : 'Skills · Capabilities worth learning',
   skillsSub:
     lang === 'zh'
-      ? '每篇拆解一个能变成收入的能力：怎么做、用什么、花多少钱、多久能上手、做出什么。'
+      ? '每篇围绕一个交付物，说明输入、操作步骤、检查方法和限制。'
       : lang === 'ja'
-        ? '収入につながる能力を1つずつ分解：やり方、ツール、コスト、習得時間、成果物。'
-        : 'One monetizable capability per entry: the workflow, the stack, the cost, the ramp-up, the deliverable.',
-  playbooksTitle: lang === 'zh' ? 'Playbooks · 完整生意配方' : lang === 'ja' ? 'Playbooks · ビジネスレシピ' : 'Playbooks · Full business recipes',
+        ? '成果物ごとに、入力、手順、確認方法、制約を整理します。'
+        : 'One deliverable per entry, with inputs, steps, checks, and limitations.',
+  playbooksTitle: lang === 'zh' ? 'Playbooks · 任务执行指南' : lang === 'ja' ? 'Playbooks · 実践ワークフロー' : 'Playbooks · Task workflows',
   cost: lang === 'zh' ? '成本' : lang === 'ja' ? 'コスト' : 'Cost',
   timeToLearn: lang === 'zh' ? '上手时间' : lang === 'ja' ? '習得時間' : 'Time to learn',
   deliverable: lang === 'zh' ? '产出示例' : lang === 'ja' ? '成果物の例' : 'Deliverable',

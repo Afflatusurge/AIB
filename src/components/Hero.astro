@@ -7,30 +7,18 @@ interface Props {
   leadCase?: { title: string; slug?: string; industry?: string; problemType?: string };
 }
 const { lang } = Astro.props;
-const editorialTimeZone = 'America/Los_Angeles';
-const editorialLocale = lang === 'zh' ? 'zh-CN' : lang === 'ja' ? 'ja-JP' : 'en-US';
-const editionDate = new Intl.DateTimeFormat(editorialLocale, {
-  timeZone: editorialTimeZone,
-  month: 'short',
-  day: 'numeric',
-  year: 'numeric',
-}).format(new Date());
-
-const badgeLabel =
-  lang === 'zh'
-    ? `今日简报已更新 — ${editionDate}`
-    : lang === 'ja'
-      ? `本日のブリーフ公開中 — ${editionDate}`
-      : `Today's edition is live — ${editionDate}`;
+const badgeLabel = lang === 'zh' ? '每日简报 · 工具选型 · 实战工作流'
+  : lang === 'ja' ? 'デイリーブリーフ · ツール選定 · 実践ガイド'
+  : 'Daily Brief · Tool decisions · Practical workflows';
 
 const stickers =
   lang === 'zh'
-    ? ['50+ 工具评测', '每日更新', '零炒作']
+    ? ['工具选型', '每日简报', '实战工作流']
     : lang === 'ja'
-      ? ['50+ ツールレビュー', '毎日更新', '誇張ゼロ']
-      : ['50+ tool reviews', 'Daily, not weekly', 'Zero hype'];
+      ? ['ツール選定', 'デイリーブリーフ', '実践ガイド']
+      : ['Tool decisions', 'Daily Brief', 'Practical workflows'];
 
-const ctaPrimary = lang === 'zh' ? '阅读今日简报 →' : lang === 'ja' ? '今日のブリーフを読む →' : "Read today's brief →";
+const ctaPrimary = lang === 'zh' ? '阅读最新简报 →' : lang === 'ja' ? '最新のブリーフを読む →' : "Read the latest brief →";
 const ctaSecondary = lang === 'zh' ? '浏览实战指南' : lang === 'ja' ? 'プレイブックを見る' : 'Browse playbooks';
 ---
 
@@ -53,11 +41,11 @@ const ctaSecondary = lang === 'zh' ? '浏览实战指南' : lang === 'ja' ? 'プ
 
   <p class="hero-sub">
     {lang === 'zh' ? (
-      <>一份<strong>每日简报</strong>，告诉你真正重要的事。<strong>工具评测</strong>帮你做决定。<strong>实战指南</strong>带你一步步执行——不需要团队。</>
+      <>一份<strong>每日简报</strong>，告诉你真正重要的事。<strong>工具选型</strong>帮你做决定。<strong>实战指南</strong>带你一步步执行——不需要团队。</>
     ) : lang === 'ja' ? (
-      <>本当に重要なことだけを伝える<strong>デイリーブリーフ</strong>。意思決定を助ける<strong>ツールレビュー</strong>。チームなしで実行できる<strong>プレイブック</strong>。</>
+      <>本当に重要なことだけを伝える<strong>デイリーブリーフ</strong>。意思決定を助ける<strong>ツール選定</strong>。チームなしで実行できる<strong>プレイブック</strong>。</>
     ) : (
-      <>One <strong>daily brief</strong> that tells you what actually matters. <strong>Tool reviews</strong> that help you decide. <strong>Playbooks</strong> that walk you through execution — step by step, no team required.</>
+      <>One <strong>daily brief</strong> that tells you what actually matters. <strong>Tool decisions</strong> that help you decide. <strong>Playbooks</strong> that walk you through execution — step by step, no team required.</>
     )}
   </p>
 

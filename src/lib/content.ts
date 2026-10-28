@@ -10,7 +10,9 @@ import {
   type Playbook,
   type ToolReview,
 } from './notion';
-import { supabaseAdmin } from './supabase';
+import { supabaseAdmin, getSupabaseUrl } from './supabase';
+import { isWithheld } from './content-policy';
+import { curatedDocuments } from './curated-content';
 
 export interface ContentDocument<T extends CmsContentItem> {
   item: T;
@@ -40,7 +42,8 @@ async function fallbackList<T extends CmsContentItem>(
   section: CmsSection,
   lang: Lang,
 ): Promise<T[]> {
-  return fallbackLists[section](lang) as Promise<T[]>;
+  const items = await fallbackLists[section](lang);
+  return items.filter((item) => !isWithheld(section, item.slug)) as T[];
 }
 
 async function listPublishedContent<T extends CmsContentItem>(
@@ -59,11 +62,14 @@ async function listPublishedContent<T extends CmsContentItem>(
       .order('created_at', { ascending: false });
 
     if (error) throw error;
-    if (data?.length) return (data as CmsRow[]).map((row) => hydrateItem<T>(row));
+    return ((data || []) as CmsRow[]).map((row) => hydrateItem<T>(row))
+      .filter((item) => !isWithheld(section, item.slug));
   } catch (error: any) {
-    console.warn(`[content] Supabase list fallback (${section}/${lang}):`, error?.message || error);
+    console.warn(`[content] Supabase list unavailable (${section}/${lang}):`, error?.message || error);
   }
 
+  // A configured publishing store is authoritative, even during an outage.
+  if (getSupabaseUrl()) return [];
   return fallbackList<T>(section, lang);
 }
 
@@ -72,6 +78,7 @@ async function getPublishedContentBySlug<T extends CmsContentItem>(
   lang: Lang,
   slug: string,
 ): Promise<ContentDocument<T> | null> {
+  if (isWithheld(section, slug)) return null;
   try {
     const { data, error } = await supabaseAdmin()
       .from('cms_content')
@@ -91,9 +98,10 @@ async function getPublishedContentBySlug<T extends CmsContentItem>(
       };
     }
   } catch (error: any) {
-    console.warn(`[content] Supabase detail fallback (${section}/${lang}/${slug}):`, error?.message || error);
+    console.warn(`[content] Supabase detail unavailable (${section}/${lang}/${slug}):`, error?.message || error);
   }
 
+  if (getSupabaseUrl()) return null;
   const items = await fallbackList<T>(section, lang);
   const item = items.find((candidate) => candidate.slug === slug);
   if (!item) return null;
@@ -103,26 +111,35 @@ async function getPublishedContentBySlug<T extends CmsContentItem>(
   };
 }
 
+async function listWithReviewed<T extends CmsContentItem>(section: CmsSection, lang: Lang): Promise<T[]> {
+  const reviewed = (await curatedDocuments(section, lang)).map((doc) => doc.item as T);
+  const cms = await listPublishedContent<T>(section, lang);
+  const slugs = new Set(reviewed.map((item) => item.slug));
+  return [...reviewed, ...cms.filter((item) => !slugs.has(item.slug))];
+}
+
+async function getWithReviewed<T extends CmsContentItem>(section: CmsSection, lang: Lang, slug: string): Promise<ContentDocument<T> | null> {
+  if (isWithheld(section, slug)) return null;
+  const reviewed = (await curatedDocuments(section, lang)).find((doc) => doc.item.slug === slug);
+  if (reviewed) return reviewed as ContentDocument<T>;
+  return getPublishedContentBySlug<T>(section, lang, slug);
+}
+
 export function listToolReviews(lang: Lang = 'en'): Promise<ToolReview[]> {
-  return listPublishedContent<ToolReview>('tools', lang);
+  return listWithReviewed<ToolReview>('tools', lang);
 }
-
 export function listCaseStudies(lang: Lang = 'en'): Promise<CaseStudy[]> {
-  return listPublishedContent<CaseStudy>('cases', lang);
+  return listWithReviewed<CaseStudy>('cases', lang);
 }
-
 export function listPlaybooks(lang: Lang = 'en'): Promise<Playbook[]> {
-  return listPublishedContent<Playbook>('playbooks', lang);
+  return listWithReviewed<Playbook>('playbooks', lang);
 }
-
 export function getToolReviewBySlug(slug: string, lang: Lang): Promise<ContentDocument<ToolReview> | null> {
-  return getPublishedContentBySlug<ToolReview>('tools', lang, slug);
+  return getWithReviewed<ToolReview>('tools', lang, slug);
 }
-
 export function getCaseStudyBySlug(slug: string, lang: Lang): Promise<ContentDocument<CaseStudy> | null> {
-  return getPublishedContentBySlug<CaseStudy>('cases', lang, slug);
+  return getWithReviewed<CaseStudy>('cases', lang, slug);
 }
-
 export function getPlaybookBySlug(slug: string, lang: Lang): Promise<ContentDocument<Playbook> | null> {
-  return getPublishedContentBySlug<Playbook>('playbooks', lang, slug);
+  return getWithReviewed<Playbook>('playbooks', lang, slug);
 }

@@ -1,3 +1,4 @@
+import type { EditorialEvidence } from './content-policy';
 import { Client } from '@notionhq/client';
 import {
   getAllPlaybookSlugs as getSeedPlaybookSlugs,
@@ -340,7 +341,7 @@ export async function getDailyBriefs(lang: Lang = 'en'): Promise<DailyBrief[]> {
 // TOOL REVIEWS
 // ══════════════════════════════════════════════════════════════
 
-export interface ToolReview {
+export interface ToolReview extends EditorialEvidence {
   id: string;
   title: string;
   snippet: string;
@@ -359,13 +360,25 @@ export interface ToolReview {
   status?: string;
 }
 
+function getEditorialEvidence(props: Record<string, any>): EditorialEvidence {
+  return {
+    sourceUrl: getAnyText(props, ['Source URL', 'Source Link', 'Original URL', 'Reference URL']),
+    sourceName: getAnyText(props, ['Source Name', 'Source']),
+    evidenceType: getAnyText(props, ['Evidence Type']).toLowerCase(),
+    reviewedAt: getAnyText(props, ['Reviewed At', 'Last Verified']),
+    methodologyUrl: getAnyText(props, ['Methodology URL', 'Test Report URL']),
+    reviewer: getAnyText(props, ['Reviewer']),
+  };
+}
+
 function mapToolReviewPage(page: any): ToolReview {
   const props = page.properties || {};
   return {
+    ...getEditorialEvidence(props),
     id: page.id,
     title: getAnyText(props, ['Tool Name', 'Title', 'Name']),
     snippet: getAnyText(props, ['Tagline', 'Summary', 'Dek', 'Subtitle']),
-    rating: parseFloat(getAnyText(props, ['Rating', 'Score'])) || 4,
+    rating: parseFloat(getAnyText(props, ['Rating', 'Score'])) || 0,
     pricing: getAnyText(props, ['Pricing', 'Price', 'Pricing Notes']),
     slug: getAnyText(props, ['Slug']),
     date: getAnyText(props, ['Publish Date', 'Date']),
@@ -382,7 +395,7 @@ function mapToolReviewPage(page: any): ToolReview {
 }
 
 export async function getToolReviews(lang: Lang = 'en'): Promise<ToolReview[]> {
-  if (!isConfigured() || !DB.tools[lang]) return getMockToolReviews();
+  if (!isConfigured() || !DB.tools[lang]) return [];
 
   try {
     const entries = await getNotionContentSnapshot('tools', lang);
@@ -394,7 +407,7 @@ export async function getToolReviews(lang: Lang = 'en'): Promise<ToolReview[]> {
     return dedupeBySlug(sortByEditorialPriority(reviews), `tool reviews (${lang})`);
   } catch (err) {
     console.error(`[Notion] Failed to fetch tool reviews (${lang}):`, err);
-    return getMockToolReviews();
+    return [];
   }
 }
 
@@ -402,7 +415,7 @@ export async function getToolReviews(lang: Lang = 'en'): Promise<ToolReview[]> {
 // CASE STUDIES
 // ══════════════════════════════════════════════════════════════
 
-export interface CaseStudy {
+export interface CaseStudy extends EditorialEvidence {
   id: string;
   title: string;
   snippet: string;
@@ -422,7 +435,7 @@ export interface CaseStudy {
   status?: string;
 }
 
-export interface Playbook {
+export interface Playbook extends EditorialEvidence {
   id: string;
   title: string;
   snippet: string;
@@ -446,6 +459,7 @@ export interface Playbook {
 function mapCaseStudyPage(page: any): CaseStudy {
   const props = page.properties || {};
   return {
+    ...getEditorialEvidence(props),
     id: page.id,
     title: getAnyText(props, ['Title', 'Name']),
     snippet: getAnyText(props, ['Subtitle', 'Summary', 'Dek']),
@@ -470,6 +484,7 @@ function mapPlaybookPage(page: any): Playbook {
   const props = page.properties || {};
   const kindRaw = getAnyText(props, ['Kind', 'Content Type', 'Format']);
   return {
+    ...getEditorialEvidence(props),
     id: page.id,
     title: getAnyText(props, ['Title', 'Name']),
     snippet: getAnyText(props, ['Summary', 'Dek', 'Subtitle']),
@@ -550,7 +565,7 @@ export async function getNotionContentSnapshot(
 }
 
 export async function getCaseStudies(lang: Lang = 'en'): Promise<CaseStudy[]> {
-  if (!isConfigured() || !DB.cases[lang]) return getMockCaseStudies();
+  if (!isConfigured() || !DB.cases[lang]) return [];
 
   try {
     const entries = await getNotionContentSnapshot('cases', lang);
@@ -562,7 +577,7 @@ export async function getCaseStudies(lang: Lang = 'en'): Promise<CaseStudy[]> {
     return dedupeBySlug(sortByEditorialPriority(studies), `case studies (${lang})`);
   } catch (err) {
     console.error(`[Notion] Failed to fetch case studies (${lang}):`, err);
-    return getMockCaseStudies();
+    return [];
   }
 }
 
@@ -571,7 +586,7 @@ export async function getCaseStudies(lang: Lang = 'en'): Promise<CaseStudy[]> {
 // ══════════════════════════════════════════════════════════════
 
 export async function getPlaybooks(lang: Lang = 'en'): Promise<Playbook[]> {
-  if (!isConfigured() || !DB.playbooks[lang]) return getMockPlaybooks(lang);
+  if (!isConfigured() || !DB.playbooks[lang]) return [];
 
   try {
     const entries = await getNotionContentSnapshot('playbooks', lang);
@@ -583,7 +598,7 @@ export async function getPlaybooks(lang: Lang = 'en'): Promise<Playbook[]> {
     return dedupeBySlug(sortByEditorialPriority(playbooks), `playbooks (${lang})`);
   } catch (err) {
     console.error(`[Notion] Failed to fetch playbooks (${lang}):`, err);
-    return getMockPlaybooks(lang);
+    return [];
   }
 }
 

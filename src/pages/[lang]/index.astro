@@ -1,5 +1,6 @@
 ---
 import Layout from '../../layouts/Layout.astro';
+import { canFeature } from '../../lib/content-policy';
 import Hero from '../../components/Hero.astro';
 import Marquee from '../../components/Marquee.astro';
 import BentoGrid from '../../components/BentoGrid.astro';
@@ -23,11 +24,16 @@ try {
   console.error('[homepage] Failed to fetch daily briefs at build time:', error);
 }
 
-const [toolReviews, caseStudies, playbooks] = await Promise.all([
+const [allTools, allCases, allPlaybooks] = await Promise.all([
   listToolReviews(lang as 'en' | 'zh' | 'ja'),
   listCaseStudies(lang as 'en' | 'zh' | 'ja'),
   listPlaybooks(lang as 'en' | 'zh' | 'ja'),
 ]);
+
+// Homepage recommendations require editorial evidence, not just a CMS checkbox.
+const toolReviews = allTools.filter(canFeature);
+const caseStudies = allCases.filter(canFeature);
+const playbooks = allPlaybooks.filter(canFeature);
 
 Astro.response.headers.set(
   'Cache-Control',
@@ -49,13 +55,13 @@ const prioritizedCases = leadCase
   : caseStudies;
 
 const homepageTitle = lang === 'zh'
-  ? 'AI一人公司指南 | 每日简报、工具评测与实战指南'
+  ? 'AI一人公司指南 | 每日简报、工具选型与实战工作流'
   : lang === 'ja'
     ? 'AIソロプレナーガイド | デイリーブリーフ・ツールレビュー・プレイブック'
-    : 'AI Solopreneur Guide | Daily Brief, Tool Reviews, and Playbooks';
+    : 'AI Solopreneur Guide | Daily Brief, Tools & Tests, and Playbooks';
 
 const homepageDescription = lang === 'zh'
-  ? '从 AI 噪音，到商业信号。每日简报、工具评测、案例分析与实战指南，帮助你筛选重要信息、理解趋势，并一步步落地执行。'
+  ? '从 AI 噪音，到商业信号。每日简报、工具选型与实测、商业解读与实战指南，帮助你筛选重要信息、理解趋势，并一步步落地执行。'
   : lang === 'ja'
     ? 'AIのノイズを、ビジネスのシグナルへ。デイリーブリーフ、ツールレビュー、ケース、プレイブックで、重要な情報を理解し、実行へつなげます。'
     : 'AI, filtered for decisions and execution. Daily AI briefings, tool reviews, case studies, and playbooks to help builders understand what matters and apply it step by step.';

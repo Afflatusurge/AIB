@@ -1,6 +1,8 @@
 ---
 import Layout from '../../../layouts/Layout.astro';
 import Footer from '../../../components/Footer.astro';
+import EvidenceNote from '../../../components/EvidenceNote.astro';
+import { hasSupportedRating } from '../../../lib/content-policy';
 import { getToolReviewBySlug, listToolReviews } from '../../../lib/content';
 import { useTranslations, getLangFromUrl } from '../../../i18n/utils';
 
@@ -20,16 +22,17 @@ const idx = tools.findIndex((item) => item.id === tool.id);
 const prevTool = idx > 0 ? tools[idx - 1] : null;
 const nextTool = idx >= 0 && idx < tools.length - 1 ? tools[idx + 1] : null;
 const rating = Number(tool.rating) || 0;
+const showRating = hasSupportedRating(tool);
 const bodyHtml = document.bodyHtml;
 const relatedTools = tools.filter((item) => item.id !== tool.id).slice(0, 3);
-const toolHeadingMatches = Array.from(bodyHtml.matchAll(/<h2>(.*?)<\/h2>/g));
+const toolHeadingMatches = Array.from(bodyHtml.matchAll(/<h2\b[^>]*>([\s\S]*?)<\/h2>/g));
 const toolHeadingItems = toolHeadingMatches.map((match, i) => ({
   id: `section-${i + 1}`,
   title: match[1].replace(/<[^>]+>/g, ''),
 }));
 const toolHeadingQueue = [...toolHeadingItems];
 const processedBodyHtml = toolHeadingMatches.length
-  ? bodyHtml.replace(/<h2>/g, () => {
+  ? bodyHtml.replace(/<h2\b[^>]*>/g, () => {
       const heading = toolHeadingQueue.shift();
       return heading ? `<h2 id="${heading.id}">` : '<h2>';
     })
@@ -54,24 +57,7 @@ const uiText = {
   moreReviews: lang === 'zh' ? '更多评测' : lang === 'ja' ? 'さらに読むレビュー' : 'More reviews',
   continueReading: lang === 'zh' ? '继续阅读' : lang === 'ja' ? '続きを読む' : 'Continue reading',
 } as const;
-const summaryCards = [
-  {
-    label: uiText.verdict,
-    value: tool.verdict || (rating >= 4.5 ? (lang === 'zh' ? '优先尝试' : lang === 'ja' ? '優先して試す価値あり' : 'High-priority pick') : rating >= 4 ? (lang === 'zh' ? '值得评估' : lang === 'ja' ? '十分に検討価値あり' : 'Worth evaluating') : (lang === 'zh' ? '按需考虑' : lang === 'ja' ? '必要に応じて検討' : 'Situational option')),
-  },
-  {
-    label: uiText.bestFor,
-    value: tool.bestFor || toolBestFor,
-  },
-  {
-    label: uiText.pricing,
-    value: tool.pricing || 'N/A',
-  },
-  {
-    label: uiText.workflowFit,
-    value: tool.workflowFit || toolWorkflowFit,
-  },
-];
+
 const recommendationIntro = lang === 'zh'
   ? '继续沿着工具栈、工作流和真实使用场景往下读。'
   : lang === 'ja'
@@ -86,11 +72,6 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=300, stale-while-r
     <div class="container">
       <article class="article-shell fade-in">
         <header class="article-hero">
-          {tool.coverImage && (
-            <div class="article-cover">
-              <img src={tool.coverImage} alt={tool.title} loading="eager" />
-            </div>
-          )}
           <div class="article-tags">
             {tool.category && <span class="card-badge">{tool.category}</span>}
             {tool.pricing && <span class="card-badge impact-notable">{tool.pricing}</span>}
@@ -98,13 +79,7 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=300, stale-while-r
           <h1>{tool.title}</h1>
           {tool.snippet && <p class="article-dek">{tool.snippet}</p>}
           <div class="article-meta">
-            <span class="rating">
-              {[0,1,2,3,4].map((s) => (
-                <span class={s < Math.floor(rating) ? '' : 'star-empty'}>★</span>
-              ))}
-            </span>
-            <span>{rating}/5</span>
-            <span>·</span>
+            {showRating && <span>{rating}/5</span>}
             <time datetime={tool.date}>{tool.date}</time>
           </div>
           <div class="article-lead-grid">
@@ -117,6 +92,7 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=300, stale-while-r
               <p>{tool.bestFor || toolBestFor}</p>
             </div>
           </div>
+          <EvidenceNote item={tool} lang={lang} />
         </header>
 
         <div class="article-layout">
@@ -128,7 +104,7 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=300, stale-while-r
                 <li><strong>{lang === 'zh' ? '类别' : lang === 'ja' ? '分類' : 'Category'}</strong><span>{tool.category || 'AI'}</span></li>
                 <li><strong>{lang === 'zh' ? '适合谁' : lang === 'ja' ? '対象' : uiText.bestFor}</strong><span>{tool.bestFor || 'N/A'}</span></li>
                 <li><strong>{lang === 'zh' ? '价格' : lang === 'ja' ? '価格' : uiText.pricing}</strong><span>{tool.pricing || 'N/A'}</span></li>
-                <li><strong>{lang === 'zh' ? '评分' : lang === 'ja' ? '評価' : 'Rating'}</strong><span>{rating}/5</span></li>
+                {showRating && <li><strong>{lang === 'zh' ? '评分' : lang === 'ja' ? '評価' : 'Rating'}</strong><span>{rating}/5</span></li>}
               </ul>
               {tool.url && (
                 <a class="rail-link" href={tool.url} target="_blank" rel="noopener">
@@ -159,14 +135,6 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=300, stale-while-r
           </aside>
 
           <div class="article-column">
-            <div class="summary-grid">
-              {summaryCards.map((card) => (
-                <section class="summary-card">
-                  <p class="summary-label">{card.label}</p>
-                  <div class="summary-value">{card.value}</div>
-                </section>
-              ))}
-            </div>
             <div class="article-body">
               {processedBodyHtml && <Fragment set:html={processedBodyHtml} />}
             </div>

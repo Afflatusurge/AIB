@@ -46,14 +46,14 @@ const chipClass = (category?: string) => {
 };
 
 const ui = {
-  tag: lang === 'zh' ? '技能与实战' : lang === 'ja' ? 'スキル＆プレイブック' : 'Skills & Playbooks',
+  tag: lang === 'zh' ? '实战工作流' : lang === 'ja' ? 'スキル＆プレイブック' : 'Workflows',
   title: lang === 'zh' ? '从想法到落地' : lang === 'ja' ? 'アイデアから実行へ' : 'From idea to execution',
   sub:
     lang === 'zh'
-      ? '能变成收入的技能，和完整的生意配方——写给一个人的团队。'
+      ? '围绕具体任务提供输入材料、操作步骤和验收方法。'
       : lang === 'ja'
-        ? '収入につながるスキルと、ビジネスのレシピ。チーム1人のために。'
-        : 'Monetizable skills and full business recipes — written for a team of one.',
+        ? '具体的なタスクの入力、手順、確認方法。'
+        : 'Inputs, steps and acceptance checks for a specific task.',
   all: lang === 'zh' ? '全部技能与指南 →' : lang === 'ja' ? 'すべて見る →' : 'All skills & playbooks →',
   outcome: lang === 'zh' ? '能得到什么' : lang === 'ja' ? '得られる結果' : 'Outcome',
   bestFor: lang === 'zh' ? '适合谁' : lang === 'ja' ? '向いている人' : 'Best for',

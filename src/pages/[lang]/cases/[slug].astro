@@ -1,6 +1,7 @@
 ---
 import Layout from '../../../layouts/Layout.astro';
 import Footer from '../../../components/Footer.astro';
+import EvidenceNote from '../../../components/EvidenceNote.astro';
 import { getCaseStudyBySlug, listCaseStudies } from '../../../lib/content';
 import { useTranslations, getLangFromUrl } from '../../../i18n/utils';
 
@@ -21,14 +22,14 @@ const prevCase = idx > 0 ? cases[idx - 1] : null;
 const nextCase = idx >= 0 && idx < cases.length - 1 ? cases[idx + 1] : null;
 const bodyHtml = document.bodyHtml;
 const relatedCases = cases.filter((item) => item.id !== cs.id).slice(0, 3);
-const caseHeadingMatches = Array.from(bodyHtml.matchAll(/<h2>(.*?)<\/h2>/g));
+const caseHeadingMatches = Array.from(bodyHtml.matchAll(/<h2\b[^>]*>([\s\S]*?)<\/h2>/g));
 const caseHeadingItems = caseHeadingMatches.map((match, i) => ({
   id: `section-${i + 1}`,
   title: match[1].replace(/<[^>]+>/g, ''),
 }));
 const caseHeadingQueue = [...caseHeadingItems];
 const processedBodyHtml = caseHeadingMatches.length
-  ? bodyHtml.replace(/<h2>/g, () => {
+  ? bodyHtml.replace(/<h2\b[^>]*>/g, () => {
       const heading = caseHeadingQueue.shift();
       return heading ? `<h2 id="${heading.id}">` : '<h2>';
     })
@@ -53,50 +54,12 @@ const uiText = {
   moreCases: lang === 'zh' ? '更多案例' : lang === 'ja' ? 'さらに読む事例' : 'More cases',
   continueReading: lang === 'zh' ? '继续阅读' : lang === 'ja' ? '続きを読む' : 'Continue reading',
 } as const;
-const summaryCards = [
-  {
-    label: uiText.problem,
-    value: cs.problem || cs.industry || (lang === 'zh' ? '业务增长与效率' : lang === 'ja' ? '事業成長と効率化' : 'Growth and operations'),
-  },
-  {
-    label: uiText.outcome,
-    value: cs.revenue || (lang === 'zh' ? '重点不是绝对数字，而是这套做法是否明显改变了效率、产出或收入结构。' : lang === 'ja' ? '絶対額よりも、このやり方が効率、成果、収益構造をどう変えたかを見ると役立ちます。' : 'The useful signal is not the headline number alone, but whether the workflow materially changed efficiency, output, or revenue.'),
-  },
-  {
-    label: uiText.applicableTo,
-    value: cs.applicableTo || caseApplicability,
-  },
-  {
-    label: uiText.keyTakeaway,
-    value: cs.takeaway || caseTakeaway,
-  },
-];
+
 const recommendationIntro = lang === 'zh'
   ? '沿着问题类型、结果和可复制经验继续看下去。'
   : lang === 'ja'
     ? '課題タイプ、成果、再現可能な学びで読み進められます。'
     : 'Continue by following adjacent problem types, outcomes, and reusable lessons.';
-
-// Source & verification disclosure. If the case has a Source URL in Notion we
-// link it; otherwise we state plainly that figures are self-reported. Numbers
-// without provenance read as fabricated — being explicit protects trust.
-const caseSourceUrl = (cs.sourceUrl || '').trim();
-let caseSourceHost = '';
-try {
-  caseSourceHost = caseSourceUrl ? new URL(caseSourceUrl).hostname.replace(/^www\./, '') : '';
-} catch { caseSourceHost = ''; }
-const sourceLabel = lang === 'zh' ? '来源与核实' : lang === 'ja' ? '出典と検証' : 'Source & verification';
-const sourceLinkText = cs.sourceName || caseSourceHost || (lang === 'zh' ? '查看原始来源 →' : lang === 'ja' ? '元の情報を見る →' : 'View original source →');
-const sourcedText = lang === 'zh'
-  ? '本案例中的数据来自以下来源，具体数字以当事人披露为准：'
-  : lang === 'ja'
-    ? '本ケースの数値は以下の情報源に基づいています。詳細は本人の開示によります：'
-    : 'Figures in this case are drawn from the source below, as disclosed by the operator:';
-const disclosureText = lang === 'zh'
-  ? '本案例基于公开报道、访谈或当事人自述整理，文中数据为当事人自报，未经我们独立核实。请把重点放在可复制的做法上，而不是具体数字。'
-  : lang === 'ja'
-    ? '本ケースは公開情報・インタビュー・本人の発信をもとに構成しています。数値は本人申告であり、当サイトによる独立した検証は行っていません。金額そのものより、再現できるやり方に注目してください。'
-    : 'This case is compiled from public accounts, interviews, or the operator’s own reporting. Figures are self-reported and have not been independently verified by us. Focus on the reusable moves, not the exact numbers.';
 
 Astro.response.headers.set('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=3600');
 ---
@@ -131,6 +94,7 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=300, stale-while-r
               <p>{cs.applicableTo || cs.takeaway || caseApplicability}</p>
             </div>
           </div>
+          <EvidenceNote item={cs} lang={lang} />
         </header>
 
         <div class="article-layout">
@@ -167,28 +131,10 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=300, stale-while-r
           </aside>
 
           <div class="article-column">
-            <div class="summary-grid">
-              {summaryCards.map((card) => (
-                <section class="summary-card">
-                  <p class="summary-label">{card.label}</p>
-                  <div class="summary-value">{card.value}</div>
-                </section>
-              ))}
-            </div>
             <div class="article-body">
               {processedBodyHtml && <Fragment set:html={processedBodyHtml} />}
             </div>
-            <aside class="case-source-note">
-              <p class="case-source-label">{sourceLabel}</p>
-              {caseSourceUrl ? (
-                <p>
-                  {sourcedText}{' '}
-                  <a href={caseSourceUrl} target="_blank" rel="noopener noreferrer">{sourceLinkText}</a>
-                </p>
-              ) : (
-                <p>{disclosureText}</p>
-              )}
-            </aside>
+
           </div>
         </div>
 
