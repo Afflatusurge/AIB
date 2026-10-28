@@ -1,256 +1,311 @@
 ---
 import Layout from '../../layouts/Layout.astro';
-import { canFeature } from '../../lib/content-policy';
-import Hero from '../../components/Hero.astro';
-import Marquee from '../../components/Marquee.astro';
-import BentoGrid from '../../components/BentoGrid.astro';
-import SignalFeed from '../../components/SignalFeed.astro';
-import FeaturedCards from '../../components/FeaturedCards.astro';
-import PlaybookShelf from '../../components/PlaybookShelf.astro';
 import Footer from '../../components/Footer.astro';
-import { listToolReviews, listCaseStudies, listPlaybooks } from '../../lib/content';
-import { listPublishedBriefs } from '../../lib/supabase';
-import { useTranslations, getLangFromUrl } from '../../i18n/utils';
+import { listPublishedBriefs, type BriefView } from '../../lib/supabase';
+import { getWatchlist } from '../../lib/watchlist';
+import { getLangFromUrl } from '../../i18n/utils';
 
 export const prerender = false;
 
-const lang = getLangFromUrl(Astro.url);
-const t = useTranslations(lang);
+const lang = getLangFromUrl(Astro.url) as 'en' | 'zh' | 'ja';
 
-let dailyBriefs = [] as Awaited<ReturnType<typeof listPublishedBriefs>>;
+let briefs: BriefView[] = [];
 try {
-  dailyBriefs = await listPublishedBriefs(lang as 'en' | 'zh' | 'ja');
+  briefs = await listPublishedBriefs(lang, 200);
 } catch (error) {
-  console.error('[homepage] Failed to fetch daily briefs at build time:', error);
+  console.error('[homepage] Failed to fetch daily briefs:', error);
 }
+const watch = await getWatchlist(lang, briefs);
 
-const [allTools, allCases, allPlaybooks] = await Promise.all([
-  listToolReviews(lang as 'en' | 'zh' | 'ja'),
-  listCaseStudies(lang as 'en' | 'zh' | 'ja'),
-  listPlaybooks(lang as 'en' | 'zh' | 'ja'),
-]);
+Astro.response.headers.set('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=3600');
 
-// Homepage recommendations require editorial evidence, not just a CMS checkbox.
-const toolReviews = allTools.filter(canFeature);
-const caseStudies = allCases.filter(canFeature);
-const playbooks = allPlaybooks.filter(canFeature);
+// "Today" = the most recent publishing day. Pad with the latest stories so the
+// front page never looks empty on a quiet day.
+const latestDate = briefs[0]?.date || '';
+const sameDay = briefs.filter((b) => b.date === latestDate);
+const today = (sameDay.length >= 3 ? sameDay : briefs.slice(0, 3)).slice(0, 5);
+const todayIds = new Set(today.map((b) => b.id));
+const earlier = briefs.filter((b) => !todayIds.has(b.id)).slice(0, 8);
+const toolUpdates = watch.recent.slice(0, 5);
 
-Astro.response.headers.set(
-  'Cache-Control',
-  'public, s-maxage=300, stale-while-revalidate=3600',
-);
+const fmtDay = (iso: string) => {
+  if (!iso) return '';
+  const locale = lang === 'zh' ? 'zh-CN' : lang === 'ja' ? 'ja-JP' : 'en-US';
+  return new Intl.DateTimeFormat(locale, { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' }).format(new Date(`${iso}T12:00:00Z`));
+};
+const href = (b: BriefView) => `/${lang}/daily/${b.slug || b.id}/`;
 
-const leadBrief = dailyBriefs.find((item) => item.featured) || dailyBriefs[0];
-const leadTool = toolReviews.find((item) => item.featured) || toolReviews[0];
-const leadCase = caseStudies.find((item) => item.featured) || caseStudies[0];
-
-const prioritizedBriefs = leadBrief
-  ? [leadBrief, ...dailyBriefs.filter((item) => item.id !== leadBrief.id)]
-  : dailyBriefs;
-const prioritizedTools = leadTool
-  ? [leadTool, ...toolReviews.filter((item) => item.id !== leadTool.id)]
-  : toolReviews;
-const prioritizedCases = leadCase
-  ? [leadCase, ...caseStudies.filter((item) => item.id !== leadCase.id)]
-  : caseStudies;
-
-const homepageTitle = lang === 'zh'
-  ? 'AI一人公司指南 | 每日简报、工具选型与实战工作流'
-  : lang === 'ja'
-    ? 'AIソロプレナーガイド | デイリーブリーフ・ツールレビュー・プレイブック'
-    : 'AI Solopreneur Guide | Daily Brief, Tools & Tests, and Playbooks';
-
-const homepageDescription = lang === 'zh'
-  ? '从 AI 噪音，到商业信号。每日简报、工具选型与实测、商业解读与实战指南，帮助你筛选重要信息、理解趋势，并一步步落地执行。'
-  : lang === 'ja'
-    ? 'AIのノイズを、ビジネスのシグナルへ。デイリーブリーフ、ツールレビュー、ケース、プレイブックで、重要な情報を理解し、実行へつなげます。'
-    : 'AI, filtered for decisions and execution. Daily AI briefings, tool reviews, case studies, and playbooks to help builders understand what matters and apply it step by step.';
-
-const homepageKeywords = lang === 'en'
-  ? [
-      'AI news summary',
-      'daily AI briefing',
-      'AI trends today',
-      'AI tool reviews',
-      'best AI tools 2026',
-      'AI tools comparison',
-      'AI case studies',
-      'AI in business examples',
-      'AI workflows',
-      'AI automation guide',
-    ]
-  : undefined;
+const L = lang === 'zh' ? {
+  seoTitle: 'AIandBusiness 每日简报 | 免费的 AI 一人公司每日简报',
+  seoDesc: '免费的每日 AI 简报：每天只挑几条真正影响一人公司的 AI 更新，每条附原始来源；另有每天两次监控 28 个 AI 工具的 Watchlist。',
+  kicker: '免费 · 每日更新 · 5 分钟',
+  h1: '今天 AI 圈，对一人公司真正重要的几件事。',
+  sub: '我们每天筛掉噪音，只留下会影响你选工具、定价格、做产品的更新。每条都附原始来源，不追热点。',
+  read: '读今天的简报',
+  rss: 'RSS 订阅',
+  updated: '更新于',
+  todayTitle: '今日简报',
+  latestTitle: '最新简报',
+  why: '为什么重要',
+  source: '来源',
+  earlier: '往期',
+  archive: '查看全部简报',
+  wlTitle: 'Watchlist 工具雷达',
+  wlSub: `每天两次检查 ${watch.tools.length} 个常用 AI 工具的官方发布，重要更新直接进简报。`,
+  wlCta: '打开 Watchlist',
+  wlRecent: '最近的工具更新',
+  howTitle: '这份简报怎么做',
+  how: [
+    ['只看一手来源', '优先官方博客、更新日志和可靠媒体；没有可核实来源的不发。'],
+    ['每天两次自动监控', `${watch.tools.length} 个工具的官方渠道 00:00 / 12:00 UTC 自动检查。`],
+    ['少而有用', '每条都回答：发生了什么、为什么重要、你现在可以做什么。'],
+  ],
+  empty: '简报正在准备中，稍后再来。',
+} : lang === 'ja' ? {
+  seoTitle: 'AIandBusiness デイリーブリーフ | ソロビルダー向け無料AIブリーフ',
+  seoDesc: '無料のデイリーAIブリーフ。ひとりビジネスに効くAIの更新だけを毎日数本、一次ソース付きで。28のAIツールを1日2回監視するウォッチリストも。',
+  kicker: '無料 · 毎日更新 · 5分',
+  h1: '今日のAIで、ひとりビジネスに本当に効くことだけ。',
+  sub: 'ノイズを落とし、ツール選び・価格・プロダクトに影響する更新だけを残します。すべて一次ソース付き。',
+  read: '今日のブリーフを読む',
+  rss: 'RSSで購読',
+  updated: '更新',
+  todayTitle: '今日のブリーフ',
+  latestTitle: '最新のブリーフ',
+  why: 'なぜ重要か',
+  source: 'ソース',
+  earlier: 'これまでのブリーフ',
+  archive: 'すべてのブリーフ',
+  wlTitle: 'ウォッチリスト',
+  wlSub: `よく使われる ${watch.tools.length} のAIツールの公式発表を1日2回チェック。重要な更新はそのままブリーフに。`,
+  wlCta: 'ウォッチリストを開く',
+  wlRecent: '最近のツール更新',
+  howTitle: 'このブリーフの作り方',
+  how: [
+    ['一次ソースだけ', '公式ブログ、チェンジログ、信頼できるメディアを優先。確認できないものは載せません。'],
+    ['1日2回の自動監視', `${watch.tools.length} ツールの公式チャネルを 00:00 / 12:00 UTC にチェック。`],
+    ['少なく、役に立つ', '何が起きたか・なぜ重要か・今なにをすべきか、に答えます。'],
+  ],
+  empty: 'ブリーフを準備中です。',
+} : {
+  seoTitle: 'AIandBusiness Daily Brief | A free daily AI brief for solo builders',
+  seoDesc: 'A free daily AI brief: a few updates a day that actually matter to solo builders, each linked to its source — plus a Watchlist that checks 28 AI tools twice a day.',
+  kicker: 'Free · Daily · 5 minutes',
+  h1: 'What changed in AI today — and why it matters if you build alone.',
+  sub: 'We cut the noise and keep only the updates that change which tools you use, what you charge, or what you build. Every story links to its source.',
+  read: "Read today's brief",
+  rss: 'Subscribe via RSS',
+  updated: 'Updated',
+  todayTitle: "Today's brief",
+  latestTitle: 'Latest brief',
+  why: 'Why it matters',
+  source: 'Source',
+  earlier: 'Earlier',
+  archive: 'All briefs',
+  wlTitle: 'Watchlist',
+  wlSub: `We check the official release channels of ${watch.tools.length} AI tools twice a day. The updates that matter go straight into the brief.`,
+  wlCta: 'Open the Watchlist',
+  wlRecent: 'Recent tool updates',
+  howTitle: 'How this brief is made',
+  how: [
+    ['Primary sources first', 'Official blogs, changelogs and reliable outlets. If we cannot verify it, we do not run it.'],
+    ['Monitored twice a day', `Official channels for ${watch.tools.length} tools are checked at 00:00 and 12:00 UTC.`],
+    ['Few, and useful', 'Each story answers: what happened, why it matters, and what you can do now.'],
+  ],
+  empty: 'The brief is being prepared. Check back soon.',
+};
+const isToday = sameDay.length >= 3;
 ---
 
-<Layout title={homepageTitle} description={homepageDescription} keywords={homepageKeywords}>
-  <Hero
-    lang={lang}
-    t={t}
-    leadBrief={leadBrief}
-    leadTool={leadTool}
-    leadCase={leadCase}
-  />
-  <Marquee headlines={dailyBriefs.map((brief) => brief.title)} />
-  <BentoGrid
-    lang={lang}
-    t={t}
-    briefs={prioritizedBriefs.slice(0, 3)}
-    tools={prioritizedTools.slice(0, 3)}
-    playbooks={playbooks.slice(0, 3)}
-  />
-  <SignalFeed lang={lang} t={t} briefs={dailyBriefs} />
-  <FeaturedCards
-    lang={lang}
-    t={t}
-    briefs={prioritizedBriefs}
-    tools={prioritizedTools}
-    cases={prioritizedCases}
-  />
-  <PlaybookShelf lang={lang} playbooks={playbooks.slice(0, 4)} />
+<Layout title={L.seoTitle} description={L.seoDesc}>
+  <section class="hb-hero">
+    <div class="container hb-hero-inner">
+      <span class="hb-kicker">{L.kicker}</span>
+      <h1>{L.h1}</h1>
+      <p class="hb-sub">{L.sub}</p>
+      <div class="hb-actions">
+        <a class="hb-btn" href="#today">{L.read} ↓</a>
+        <a class="hb-btn ghost" href={`/rss.xml?lang=${lang}`}>{L.rss}</a>
+      </div>
+      {latestDate && <p class="hb-updated">{L.updated} {fmtDay(latestDate)}</p>}
+    </div>
+  </section>
+
+  <main class="container hb-main">
+    <section id="today" class="hb-today">
+      <div class="hb-sec-head">
+        <h2>{isToday ? L.todayTitle : L.latestTitle}</h2>
+        {latestDate && <span class="hb-date">{fmtDay(latestDate)}</span>}
+      </div>
+      {today.length ? (
+        <ol class="hb-stories">
+          {today.map((b, i) => (
+            <li class="hb-story">
+              <span class="hb-num">{String(i + 1).padStart(2, '0')}</span>
+              <div class="hb-story-body">
+                <div class="hb-meta">
+                  <span class="card-badge">{b.category}</span>
+                  {!isToday && <span class="hb-small">{b.date}</span>}
+                </div>
+                <h3><a href={href(b)}>{b.title}</a></h3>
+                {b.snippet && <p class="hb-snippet">{b.snippet}</p>}
+                {(b.whyItMatters || b.actionNow) && (
+                  <p class="hb-why"><b>{L.why}:</b> {b.whyItMatters || b.actionNow}</p>
+                )}
+                {b.sourceUrl && (
+                  <a class="hb-source" href={b.sourceUrl} target="_blank" rel="noopener noreferrer">{L.source}: {b.sourceName} ↗</a>
+                )}
+              </div>
+            </li>
+          ))}
+        </ol>
+      ) : <p class="hb-empty">{L.empty}</p>}
+    </section>
+
+    <div class="hb-split">
+      <section class="hb-earlier">
+        <div class="hb-sec-head">
+          <h2>{L.earlier}</h2>
+          <a class="hb-more" href={`/${lang}/daily/`}>{L.archive} →</a>
+        </div>
+        <ul class="hb-list">
+          {earlier.map((b) => (
+            <li>
+              <span class="hb-small">{b.date}</span>
+              <a href={href(b)}>{b.title}</a>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <aside class="hb-watch">
+        <div class="hb-watch-head">
+          <span class="hb-pulse" aria-hidden="true"></span>
+          <h2>{L.wlTitle}</h2>
+        </div>
+        <p>{L.wlSub}</p>
+        {toolUpdates.length > 0 && (
+          <>
+            <h3>{L.wlRecent}</h3>
+            <ul class="hb-wl-list">
+              {toolUpdates.map((u) => (
+                <li>
+                  <b>{u.toolName}</b>
+                  <a href={href(u)}>{u.title}</a>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+        <div class="hb-tools">
+          {watch.tools.map((t) => <a href={`/${lang}/watchlist/#${t.slug}`}>{t.name}</a>)}
+        </div>
+        <a class="hb-btn" href={`/${lang}/watchlist/`}>{L.wlCta} →</a>
+      </aside>
+    </div>
+
+    <section class="hb-how">
+      <h2>{L.howTitle}</h2>
+      <div class="hb-how-grid">
+        {L.how.map(([title, text], i) => (
+          <div class="hb-how-item">
+            <span class="hb-num">{i + 1}</span>
+            <h3>{title}</h3>
+            <p>{text}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+  </main>
   <Footer lang={lang} />
-  <script is:inline define:vars={{ lang }}>
-    (() => {
-      const endpoint = `/api/briefs?lang=${lang}&limit=6`;
-      const escapeHtml = (value) =>
-        String(value ?? '')
-          .replace(/&/g, '&amp;')
-          .replace(/</g, '&lt;')
-          .replace(/>/g, '&gt;')
-          .replace(/"/g, '&quot;')
-          .replace(/'/g, '&#39;');
-
-      const setText = (selector, value) => {
-        const node = document.querySelector(selector);
-        if (node) node.textContent = value;
-      };
-
-      const updateBento = (briefs) => {
-        const list = document.querySelector('[data-live-bento-briefs]');
-        if (!list) return;
-
-        const entries = briefs.slice(0, 3);
-        const rows = Array.from(list.querySelectorAll('li'));
-        if (!entries.length || !rows.length) return;
-
-        entries.forEach((brief, index) => {
-          const row = rows[index];
-          if (!row) return;
-          const link = row.querySelector('a');
-          const meta = row.querySelector('span');
-          if (link) {
-            link.textContent = brief.title;
-            link.setAttribute('href', `/${lang}/daily/${brief.slug || brief.id}`);
-          }
-          if (meta) {
-            meta.textContent = brief.category || '';
-          }
-          row.classList.remove('empty-row');
-        });
-
-        rows.slice(entries.length).forEach((row) => {
-          row.style.display = 'none';
-        });
-      };
-
-      const updateSignalFeed = (briefs) => {
-        const container = document.querySelector('[data-live-signal-items]');
-        if (!container) return;
-        const rows = Array.from(container.querySelectorAll('.signal-item'));
-        const entries = briefs.slice(0, 4);
-        if (!entries.length || !rows.length) return;
-
-        const editionTag = document.querySelector('[data-live-edition-tag]');
-        const editionDate = entries[0]?.sourcePublishedDate || entries[0]?.date;
-        if (editionTag && editionDate) {
-          const locale = lang === 'zh' ? 'zh-CN' : lang === 'ja' ? 'ja-JP' : 'en-US';
-          const timeZone = 'America/Los_Angeles';
-          const displayDate = new Intl.DateTimeFormat(locale, {
-            timeZone,
-            month: 'short',
-            day: 'numeric',
-          }).format(new Date(`${editionDate}T12:00:00Z`));
-          const todayParts = new Intl.DateTimeFormat('en-US', {
-            timeZone,
-            year: 'numeric',
-            month: '2-digit',
-            day: '2-digit',
-          }).formatToParts(new Date());
-          const part = (type) => todayParts.find((item) => item.type === type)?.value || '';
-          const today = `${part('year')}-${part('month')}-${part('day')}`;
-          const prefix = editionDate === today
-            ? (lang === 'zh' ? '今日' : lang === 'ja' ? '本日' : 'Today')
-            : (lang === 'zh' ? '最近一期' : lang === 'ja' ? '最新号' : 'Latest');
-          editionTag.textContent = `${prefix} · ${displayDate}`;
-        }
-
-        const categoryClass = {
-          LLM: 'llm',
-          Agent: 'agent',
-          Business: 'business',
-          Coding: 'coding',
-          Hardware: 'hardware',
-          Image: 'image',
-          Video: 'video',
-        };
-
-        entries.forEach((brief, index) => {
-          const row = rows[index];
-          if (!(row instanceof HTMLAnchorElement)) return;
-
-          const category = brief.category || 'AI';
-          const impact = brief.impact || 'Notable';
-          const categorySlug = categoryClass[category] || 'llm';
-          const impactSlug = String(impact).toLowerCase();
-
-          row.href = `/${lang}/daily/${brief.slug || brief.id}`;
-
-          const indexNode = row.querySelector('.signal-index');
-          const categoryNode = row.querySelector('.signal-category');
-          const impactNode = row.querySelector('.signal-impact');
-          const titleNode = row.querySelector('h4');
-          const snippetNode = row.querySelector('p');
-
-          if (indexNode) indexNode.textContent = String(index + 1).padStart(2, '0');
-          if (categoryNode) {
-            categoryNode.textContent = category;
-            categoryNode.className = `signal-category ${categorySlug}`;
-          }
-          if (impactNode) {
-            impactNode.textContent = impact;
-            impactNode.className = `signal-impact ${impactSlug}`;
-          }
-          if (titleNode) titleNode.textContent = brief.title;
-          if (snippetNode) snippetNode.textContent = brief.snippet || '';
-
-          const whyNode = row.querySelector('.brief-why');
-          const whyTextNode = row.querySelector('.brief-why-text');
-          if (whyNode) {
-            if (brief.whyItMatters) {
-              whyNode.style.display = '';
-              if (whyTextNode) whyTextNode.textContent = brief.whyItMatters;
-            } else {
-              whyNode.style.display = 'none';
-            }
-          }
-
-          row.style.display = '';
-        });
-
-        rows.slice(entries.length).forEach((row) => {
-          row.style.display = 'none';
-        });
-      };
-
-      fetch(endpoint, { headers: { accept: 'application/json' } })
-        .then((response) => (response.ok ? response.json() : null))
-        .then((payload) => {
-          if (!payload?.ok || !Array.isArray(payload.briefs) || !payload.briefs.length) return;
-          updateBento(payload.briefs);
-          updateSignalFeed(payload.briefs);
-        })
-        .catch((error) => {
-          console.warn('[homepage] brief refresh skipped:', error);
-        });
-    })();
-  </script>
 </Layout>
+
+<style>
+  .hb-hero { background: var(--yellow); border-bottom: 2px solid var(--ink); }
+  .hb-hero-inner { padding-top: 72px; padding-bottom: 60px; max-width: 980px; margin-left: 0; }
+  .hb-kicker {
+    display: inline-block; font-family: var(--display); font-weight: 700; font-size: 13px;
+    padding: 6px 14px; border: 2px solid var(--ink); border-radius: 99px; background: var(--paper);
+    transform: rotate(-1.5deg); box-shadow: var(--shadow-sm);
+  }
+  .hb-hero h1 {
+    font-family: var(--display); font-weight: 800; letter-spacing: -0.03em; line-height: 1.04;
+    font-size: clamp(36px, 5.6vw, 72px); margin: 22px 0 18px;
+  }
+  .hb-sub { font-size: 18px; line-height: 1.6; color: rgba(27,26,23,.78); max-width: 680px; }
+  .hb-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
+  .hb-btn {
+    display: inline-block; font-family: var(--display); font-weight: 700; font-size: 15px;
+    padding: 12px 22px; border-radius: 99px; border: 2px solid var(--ink);
+    background: var(--ink); color: var(--paper); transition: all .15s;
+  }
+  .hb-btn:hover { background: var(--coral); color: var(--paper); transform: translate(-1px,-1px); box-shadow: var(--shadow-sm); }
+  .hb-btn.ghost { background: var(--paper); color: var(--ink); }
+  .hb-btn.ghost:hover { background: #fff; color: var(--ink); }
+  .hb-updated { margin-top: 18px; font-size: 13.5px; font-weight: 600; color: rgba(27,26,23,.65); }
+
+  .hb-main { padding-top: 56px; padding-bottom: 96px; display: flex; flex-direction: column; gap: 64px; }
+  .hb-sec-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
+  .hb-sec-head h2, .hb-how h2 { font-family: var(--display); font-size: 30px; font-weight: 800; letter-spacing: -0.02em; }
+  .hb-date, .hb-small { font-size: 13px; color: var(--ink-3); font-weight: 600; }
+  .hb-more { font-family: var(--display); font-weight: 700; font-size: 14px; }
+
+  .hb-stories { list-style: none; border-top: 2px solid var(--ink); }
+  .hb-story { display: grid; grid-template-columns: 64px 1fr; gap: 18px; padding: 26px 0; border-bottom: var(--dash); }
+  .hb-num { font-family: var(--display); font-weight: 800; font-size: 28px; color: var(--coral); line-height: 1; }
+  .hb-story-body { max-width: 760px; }
+  .hb-meta { display: flex; gap: 10px; align-items: center; margin-bottom: 8px; }
+  .hb-story h3 { font-family: var(--display); font-size: 23px; font-weight: 700; line-height: 1.25; letter-spacing: -0.01em; }
+  .hb-snippet { margin-top: 8px; color: var(--ink-2); line-height: 1.65; }
+  .hb-why {
+    margin-top: 12px; padding: 12px 16px; border-left: 3px solid var(--yellow);
+    background: rgba(255,212,61,.16); border-radius: 8px; font-size: 15px; line-height: 1.6;
+  }
+  .hb-source { display: inline-block; margin-top: 10px; font-size: 13px; font-weight: 600; color: var(--ink-3); }
+  .hb-empty { color: var(--ink-3); padding: 24px 0; }
+
+  .hb-split { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 40px; align-items: start; }
+  .hb-list { list-style: none; border-top: 2px solid var(--ink); }
+  .hb-list li { display: grid; grid-template-columns: 92px 1fr; gap: 12px; padding: 13px 0; border-bottom: var(--dash); align-items: baseline; }
+  .hb-list a { font-weight: 600; line-height: 1.45; }
+
+  .hb-watch {
+    background: var(--blue); color: #fff; border: 2px solid var(--ink); border-radius: var(--r);
+    box-shadow: var(--shadow); padding: 26px; display: flex; flex-direction: column; gap: 14px;
+  }
+  .hb-watch-head { display: flex; align-items: center; gap: 10px; }
+  .hb-watch h2 { font-family: var(--display); font-size: 26px; font-weight: 800; }
+  .hb-watch h3 { font-family: var(--display); font-size: 14px; font-weight: 700; opacity: .8; text-transform: uppercase; letter-spacing: .04em; }
+  .hb-watch p { opacity: .9; line-height: 1.55; }
+  .hb-pulse { width: 10px; height: 10px; border-radius: 50%; background: #7CF0B0; box-shadow: 0 0 0 4px rgba(124,240,176,.3); }
+  .hb-wl-list { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+  .hb-wl-list li { display: flex; flex-direction: column; gap: 2px; font-size: 14px; }
+  .hb-wl-list b { font-family: var(--display); font-size: 12.5px; opacity: .8; }
+  .hb-watch a { color: #fff; }
+  .hb-wl-list a:hover { text-decoration: underline; }
+  .hb-tools { display: flex; flex-wrap: wrap; gap: 6px; }
+  .hb-tools a {
+    font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 99px;
+    border: 1.5px solid rgba(255,255,255,.5);
+  }
+  .hb-tools a:hover { background: #fff; color: var(--ink); }
+  .hb-watch .hb-btn { align-self: flex-start; background: var(--paper); color: var(--ink); }
+  .hb-watch .hb-btn:hover { background: var(--yellow); color: var(--ink); }
+
+  .hb-how-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; margin-top: 18px; }
+  .hb-how-item { border: 2px solid var(--ink); border-radius: var(--r); background: #fff; padding: 22px; }
+  .hb-how-item .hb-num { font-size: 22px; }
+  .hb-how-item h3 { font-family: var(--display); font-size: 18px; font-weight: 700; margin: 10px 0 6px; }
+  .hb-how-item p { color: var(--ink-2); font-size: 14.5px; line-height: 1.6; }
+
+  @media (max-width: 900px) {
+    .hb-split, .hb-how-grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 640px) {
+    .hb-hero-inner { padding-top: 48px; padding-bottom: 44px; }
+    .hb-story { grid-template-columns: 1fr; gap: 6px; }
+    .hb-story h3 { font-size: 20px; }
+    .hb-list li { grid-template-columns: 1fr; gap: 2px; }
+    .container { padding: 0 16px; }
+  }
+</style>

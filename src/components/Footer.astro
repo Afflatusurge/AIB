@@ -8,9 +8,8 @@ const labels = {
   content: lang === 'zh' ? '内容' : lang === 'ja' ? 'コンテンツ' : 'Content',
   site: lang === 'zh' ? '网站' : lang === 'ja' ? 'サイト' : 'Site',
   daily: lang === 'zh' ? '每日简报' : lang === 'ja' ? 'デイリーブリーフ' : 'Daily Brief',
-  tools: lang === 'zh' ? '工具选型与实测' : lang === 'ja' ? 'ツールレビュー' : 'Tools & Tests',
-  playbooks: lang === 'zh' ? '实战工作流' : lang === 'ja' ? 'スキル＆プレイブック' : 'Workflows',
-  cases: lang === 'zh' ? '商业解读' : lang === 'ja' ? 'ケーススタディ' : 'Business Analysis',
+  watchlist: lang === 'zh' ? 'Watchlist 工具雷达' : lang === 'ja' ? 'ウォッチリスト' : 'Watchlist',
+  rss: lang === 'zh' ? 'RSS 订阅' : lang === 'ja' ? 'RSS' : 'RSS feed',
   library: lang === 'zh' ? '资料库（存档）' : lang === 'ja' ? 'ライブラリ（アーカイブ）' : 'Library (archive)',
   about: lang === 'zh' ? '关于' : lang === 'ja' ? 'About' : 'About',
   terms: lang === 'zh' ? '服务条款' : lang === 'ja' ? '利用規約' : 'Terms of Service',
@@ -18,10 +17,10 @@ const labels = {
   cookies: lang === 'zh' ? '隐私设置' : lang === 'ja' ? 'Cookie設定' : 'Cookie Settings',
   tagline:
     lang === 'zh'
-      ? '为 AI 一人公司提供每日简报、工具选型与实战工作流。'
+      ? '免费的每日 AI 简报，外加每天两次监控 28 个 AI 工具的 Watchlist。'
       : lang === 'ja'
-        ? 'AIファーストの個人ビルダーのためのブリーフ、レビュー、プレイブック。'
-        : 'Daily briefs, tool reviews, and playbooks for AI-first independent builders.',
+        ? '無料のデイリーAIブリーフと、28のAIツールを1日2回監視するウォッチリスト。'
+        : 'A free daily AI brief, plus a Watchlist that checks 28 AI tools twice a day.',
   copy:
     lang === 'zh'
       ? 'AI 一人公司的内容站'
@@ -43,9 +42,8 @@ const labels = {
           <div class="foot-col-title">{labels.content}</div>
           <div class="foot-links">
             <a href={`/${lang}/daily/`}>{labels.daily}</a>
-            <a href={`/${lang}/tools/`}>{labels.tools}</a>
-            <a href={`/${lang}/playbooks/`}>{labels.playbooks}</a>
-            <a href={`/${lang}/cases/`}>{labels.cases}</a>
+            <a href={`/${lang}/watchlist/`}>{labels.watchlist}</a>
+            <a href={`/rss.xml?lang=${lang}`}>{labels.rss}</a>
           </div>
         </div>
         <div>

@@ -11,7 +11,7 @@ interface Props {
   ogImage?: string;
 }
 
-const { title, description = 'AI Solopreneur Guide - Daily briefs, tool reviews, and case studies for building an AI-powered one-person business.', keywords, ogImage } = Astro.props;
+const { title, description = 'AIandBusiness Daily Brief — a free daily AI brief for solo builders, plus a Watchlist that monitors 28 AI tools twice a day.', keywords, ogImage } = Astro.props;
 const lang = getLangFromUrl(Astro.url);
 const t = useTranslations(lang);
 const keywordContent = Array.isArray(keywords) ? keywords.join(', ') : keywords;
@@ -64,6 +64,7 @@ const isActive = (prefix: string) =>
 			return <link rel="alternate" hreflang={langAttribute} href={alternateUrl} />;
 		})}
 		<link rel="alternate" hreflang="x-default" href={new URL('/en/', Astro.site)} />
+		<link rel="alternate" type="application/rss+xml" title="AIandBusiness Daily Brief" href={`/rss.xml?lang=${lang}`} />
 	</head>
 	<body class={`lang-${lang}`}>
         <header class="site-nav">
@@ -78,14 +79,11 @@ const isActive = (prefix: string) =>
                 <a href={`/${lang}/daily/`} class={isActive(`/${lang}/daily`) ? 'active' : ''}>
                     {t('nav.daily')}
                 </a>
-                <a href={`/${lang}/tools/`} class={isActive(`/${lang}/tools`) ? 'active' : ''}>
-                    {t('nav.tools')}
+                <a href={`/${lang}/watchlist/`} class={isActive(`/${lang}/watchlist`) ? 'active' : ''}>
+                    {t('nav.watchlist')}
                 </a>
-                <a href={`/${lang}/playbooks/`} class={isActive(`/${lang}/playbooks`) ? 'active' : ''}>
-                    {t('nav.playbooks')}
-                </a>
-                <a href={`/${lang}/cases/`} class={isActive(`/${lang}/cases`) ? 'active' : ''}>
-                    {t('nav.cases')}
+                <a href={`/${lang}/about/`} class={isActive(`/${lang}/about`) ? 'active' : ''}>
+                    {t('nav.about')}
                 </a>
             </nav>
             <div class="nav-right">
@@ -414,7 +412,13 @@ const isActive = (prefix: string) =>
   .lang-opt.selected .check { visibility: visible; }
 
   @media (max-width: 960px) {
-    .nav-links { display: none; }
+    .nav-links a:first-child { display: none; }
+    .nav-cta { display: none; }
+  }
+  @media (max-width: 640px) {
+    .nav-links { gap: 0; overflow-x: auto; min-width: 0; }
+    .nav-links a { padding: 6px 10px; font-size: 13px; }
+    .lang-current, .lang-btn .caret { display: none; }
   }
   @media (max-width: 640px) {
     .site-nav { padding: 0 16px; gap: 12px; }

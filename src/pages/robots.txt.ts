@@ -9,7 +9,6 @@ export function GET() {
       'Allow: /',
       'Disallow: /*/editorial/',
       `Sitemap: ${SITE_URL}/sitemap-index.xml`,
-      `Sitemap: ${SITE_URL}/content-sitemap.xml`,
       '',
     ].join('\n'),
     {

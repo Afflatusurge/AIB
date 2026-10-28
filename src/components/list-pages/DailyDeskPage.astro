@@ -1,5 +1,5 @@
 ---
-import type { DailyBrief } from '../../lib/notion';
+import type { BriefView as DailyBrief } from '../../lib/supabase';
 import PaginationNav from '../PaginationNav.astro';
 
 interface Props {
@@ -35,8 +35,10 @@ const ui = {
     lang === 'zh'
       ? '每天 5 分钟，掌握真正影响一人公司判断的 AI 动态——按实用性排序，不追热点。'
       : lang === 'ja'
-        ? '1日5分。ひとりビジネスの判断に本当に影響するAIの動きだけを、有用性の順で。'
-        : 'Track what matters — in 5 minutes a day. Ranked by usefulness to independent builders, not by hype.',
+        ? '無料のデイリーAIブリーフ。ひとりビジネスに効く更新だけを毎日数本、すべて一次ソース付きで。5分で読めます。'
+        : 'A free daily AI brief: a few updates a day that actually matter to solo builders, each linked to its original source. Five minutes, no hype.',
+  rss: lang === 'zh' ? 'RSS 订阅' : lang === 'ja' ? 'RSSで購読' : 'Subscribe via RSS',
+  watchlist: lang === 'zh' ? '看 Watchlist 工具雷达' : lang === 'ja' ? 'ウォッチリストを見る' : 'See the Watchlist',
   all: lang === 'zh' ? '全部' : lang === 'ja' ? 'すべて' : 'All',
   editorPick: lang === 'zh' ? '主编推荐' : lang === 'ja' ? '編集部ピック' : 'Editor pick',
   readBrief: lang === 'zh' ? '阅读简报' : lang === 'ja' ? 'ブリーフを読む' : 'Read the brief',
@@ -52,6 +54,10 @@ const ui = {
       <span class="count-pill">✦ {ui.count}</span>
     </div>
     <p class="lede">{ui.lede}</p>
+    <div class="desk-actions">
+      <a class="desk-btn" href={`/rss.xml?lang=${lang}`}>{ui.rss}</a>
+      <a class="desk-btn ghost" href={`/${lang}/watchlist/`}>{ui.watchlist} →</a>
+    </div>
   </div>
 </header>
 
@@ -146,6 +152,15 @@ const ui = {
 
 <style>
   .section { padding: 56px 0 88px; }
+  .desk-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 20px; }
+  .desk-btn {
+    font-family: var(--display); font-weight: 700; font-size: 14px;
+    padding: 9px 18px; border-radius: 99px; border: 2px solid var(--ink);
+    background: var(--ink); color: var(--paper);
+  }
+  .desk-btn:hover { color: var(--paper); background: var(--coral); }
+  .desk-btn.ghost { background: var(--paper); color: var(--ink); }
+  .desk-btn.ghost:hover { background: var(--yellow); color: var(--ink); }
   .lead-brief { grid-template-columns: 1fr; }
   .lead-top {
     display: flex;

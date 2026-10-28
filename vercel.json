@@ -5,5 +5,14 @@
       "path": "/api/cron/ingest",
       "schedule": "0 7 * * *"
     }
+  ],
+  "redirects": [
+    { "source": "/:lang(en|zh|ja)/tools", "destination": "/:lang/watchlist/", "permanent": false },
+    { "source": "/:lang(en|zh|ja)/tools/:path*", "destination": "/:lang/watchlist/", "permanent": false },
+    { "source": "/:lang(en|zh|ja)/cases", "destination": "/:lang/daily/", "permanent": false },
+    { "source": "/:lang(en|zh|ja)/cases/:path*", "destination": "/:lang/daily/", "permanent": false },
+    { "source": "/:lang(en|zh|ja)/playbooks", "destination": "/:lang/daily/", "permanent": false },
+    { "source": "/:lang(en|zh|ja)/playbooks/:path*", "destination": "/:lang/daily/", "permanent": false },
+    { "source": "/content-sitemap.xml", "destination": "/sitemap-index.xml", "permanent": false }
   ]
 }

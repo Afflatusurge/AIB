@@ -1,56 +1,41 @@
-import { listCaseStudies, listToolReviews } from '../lib/content';
-import { listPublishedBriefs } from '../lib/supabase';
+import type { APIRoute } from 'astro';
+import { listPublishedBriefs, type Lang } from '../lib/supabase';
 
-const SITE_URL = import.meta.env.SITE_URL || 'https://aiandbusiness.com';
+const SITE_URL = (import.meta.env.SITE_URL || 'https://aiandbusiness.com').replace(/\/+$/, '');
 export const prerender = false;
 
-export async function GET() {
-  const [dailyBriefs, toolReviews, caseStudies] = await Promise.all([
-    listPublishedBriefs('en', 120),
-    listToolReviews('en'),
-    listCaseStudies('en'),
-  ]);
+const META: Record<Lang, { title: string; description: string; language: string }> = {
+  en: { title: 'AIandBusiness Daily Brief', description: 'A free daily AI brief for solo builders. A few updates a day that matter, each linked to its source.', language: 'en-us' },
+  zh: { title: 'AIandBusiness 每日简报', description: '免费的每日 AI 简报：每天只挑几条真正影响一人公司的更新，每条附原始来源。', language: 'zh-cn' },
+  ja: { title: 'AIandBusiness デイリーブリーフ', description: 'ソロビルダー向けの無料デイリーAIブリーフ。一次ソース付き。', language: 'ja' },
+};
 
-  // Combine all content and sort by date
-  const allContent = [
-    ...dailyBriefs.map((brief) => ({
-      id: brief.id,
-      title: brief.title,
-      description: brief.snippet,
-      link: `${SITE_URL}/en/daily/${brief.slug || brief.id}/`,
-      pubDate: new Date(brief.date),
-      category: 'Daily Brief',
-    })),
-    ...toolReviews.map((tool) => ({
-      id: tool.slug,
-      title: tool.title,
-      description: tool.snippet,
-      link: `${SITE_URL}/en/tools/${tool.slug}/`,
-      pubDate: new Date(tool.date),
-      category: 'Tool Review',
-    })),
-    ...caseStudies.map((caseStudy) => ({
-      id: caseStudy.slug,
-      title: caseStudy.title,
-      description: caseStudy.snippet,
-      link: `${SITE_URL}/en/cases/${caseStudy.slug}/`,
-      pubDate: new Date(caseStudy.date),
-      category: 'Case Study',
-    })),
-  ].sort((a, b) => b.pubDate.getTime() - a.pubDate.getTime());
+export const GET: APIRoute = async ({ url }) => {
+  const param = url.searchParams.get('lang');
+  const lang: Lang = param === 'zh' || param === 'ja' ? param : 'en';
+  const meta = META[lang];
+  const dailyBriefs = await listPublishedBriefs(lang, 60);
+
+  const allContent = dailyBriefs.map((brief) => ({
+    title: brief.title,
+    description: [brief.snippet, brief.whyItMatters].filter(Boolean).join(' — '),
+    link: `${SITE_URL}/${lang}/daily/${brief.slug || brief.id}/`,
+    pubDate: new Date(brief.date),
+    category: brief.category || 'Daily Brief',
+  }));
 
   const rssContent = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/">
   <channel>
-    <title>AI Solopreneur Guide</title>
-    <link>${SITE_URL}</link>
-    <description>Your comprehensive guide to building and scaling AI-powered solo businesses. Daily insights, tool reviews, and proven case studies.</description>
-    <language>en-us</language>
+    <title>${escapeXml(meta.title)}</title>
+    <link>${SITE_URL}/${lang}/daily/</link>
+    <description>${escapeXml(meta.description)}</description>
+    <language>${meta.language}</language>
     <lastBuildDate>${new Date().toUTCString()}</lastBuildDate>
     <image>
       <url>${SITE_URL}/icon-512.png</url>
-      <title>AI Solopreneur Guide</title>
-      <link>${SITE_URL}</link>
+      <title>${escapeXml(meta.title)}</title>
+      <link>${SITE_URL}/${lang}/</link>
     </image>
     ${allContent
       .map(
@@ -75,7 +60,7 @@ export async function GET() {
       'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=3600',
     },
   });
-}
+};
 
 function escapeXml(str: string): string {
   if (!str) return '';
