@@ -21,11 +21,13 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=300, stale-while-r
 
 // "Today" = the most recent publishing day. Pad with the latest stories so the
 // front page never looks empty on a quiet day.
-const latestDate = briefs[0]?.date || '';
-const sameDay = briefs.filter((b) => b.date === latestDate);
-const today = (sameDay.length >= 3 ? sameDay : briefs.slice(0, 3)).slice(0, 5);
+// Routine items stay in the archive but never lead the front page.
+const frontPage = briefs.filter((b) => b.impact.toLowerCase() !== 'routine');
+const latestDate = frontPage[0]?.date || briefs[0]?.date || '';
+const sameDay = frontPage.filter((b) => b.date === latestDate);
+const today = (sameDay.length >= 3 ? sameDay : frontPage.slice(0, 3)).slice(0, 5);
 const todayIds = new Set(today.map((b) => b.id));
-const earlier = briefs.filter((b) => !todayIds.has(b.id)).slice(0, 8);
+const earlier = frontPage.filter((b) => !todayIds.has(b.id)).slice(0, 8);
 const toolUpdates = watch.recent.slice(0, 5);
 
 const fmtDay = (iso: string) => {
@@ -222,7 +224,8 @@ const isToday = sameDay.length >= 3;
 
 <style>
   .hb-hero { background: var(--yellow); border-bottom: 2px solid var(--ink); }
-  .hb-hero-inner { padding-top: 72px; padding-bottom: 60px; max-width: 980px; margin-left: 0; }
+  .hb-hero-inner { padding-top: 72px; padding-bottom: 60px; }
+  .hb-hero h1 { max-width: 980px; }
   .hb-kicker {
     display: inline-block; font-family: var(--display); font-weight: 700; font-size: 13px;
     padding: 6px 14px; border: 2px solid var(--ink); border-radius: 99px; background: var(--paper);
