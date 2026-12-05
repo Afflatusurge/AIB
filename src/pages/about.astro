@@ -1,0 +1,71 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import NewsletterForm from '../components/NewsletterForm.astro';
+---
+
+<BaseLayout
+  title="About & Editorial Independence Charter — AIandBusiness"
+  description="AIandBusiness.com is a 100% free, non-commercial, independent library documenting verified AI business workflows and official tool releases."
+>
+  <article class="about-page">
+    <div class="container-narrow">
+      <span class="badge badge-emerald">Independent · Non-Commercial · Open Reference</span>
+      <h1>Why AIandBusiness Exists</h1>
+      <p class="about-lede">
+        Most AI websites are either affiliate farms hyping every new wrapper or news feeds rewriting the same press release five times. AIandBusiness is built to be the opposite: a calm, verifiable reference library of how real small businesses actually apply AI.
+      </p>
+
+      <div class="editorial-prose">
+        <h2>Our Independence Charter</h2>
+        <ul>
+          <li><strong>100% Free Forever:</strong> No paywalls, no locked templates, no paid tiers.</li>
+          <li><strong>Zero Ads &amp; Zero Affiliate Links:</strong> Every link to an AI vendor goes straight to its clean official URL. We do not accept referral commissions, paid placements, or sponsored tool reviews.</li>
+          <li><strong>No Unverified Hype Numbers:</strong> You will not see made-up claims like "Replaced a $200K team overnight." When exact savings are not publicly verified, we state qualitative improvements and transparent assumptions.</li>
+        </ul>
+
+        <h2 id="standards">How Every Workflow Is Verified</h2>
+        <p>Every entry in the AIandBusiness library must pass five editorial checks before publication:</p>
+        <ol>
+          <li><strong>Primary Source Requirement:</strong> Grounded in official documentation, engineering blogs, or documented practitioner setups—with a direct outbound link.</li>
+          <li><strong>Before → Now Contrast:</strong> Explicitly compares the prior manual workflow against the AI-assisted setup, including realistic setup time and recurring costs.</li>
+          <li><strong>Readiness Honesty:</strong> Graded transparently as <code>Ready Today</code>, <code>Needs Setup</code>, or <code>Experimental</code>.</li>
+          <li><strong>Mandatory Caveats:</strong> Every single workflow names at least one concrete limitation, failure mode, or privacy/compliance boundary.</li>
+          <li><strong>Actionable Artifact:</strong> Every entry ends with a parameterized prompt, checklist, or workflow structure you can adapt immediately.</li>
+        </ol>
+
+        <h2>Tools Radar Methodology</h2>
+        <p>
+          Our <a href="/tools/">Tools Radar</a> tracks official release channels across 28 AI tools widely used by solo founders and small teams. Each tool profile combines official updates with real workflows in our library that rely on it—so you can see not just what launched, but what people actually ship with it.
+        </p>
+      </div>
+
+      <div class="about-digest">
+        <NewsletterForm sourcePage="/about/" />
+      </div>
+    </div>
+  </article>
+</BaseLayout>
+
+<style>
+  .about-page {
+    padding: 48px 0 16px;
+  }
+  .about-page h1 {
+    font-family: var(--font-serif);
+    font-size: clamp(2.1rem, 4vw, 3.1rem);
+    font-weight: 500;
+    letter-spacing: -0.025em;
+    margin: 14px 0 16px;
+  }
+  .about-lede {
+    font-size: 18px;
+    line-height: 1.65;
+    color: var(--ink-2);
+    margin: 0 0 32px;
+    padding-bottom: 28px;
+    border-bottom: 1px solid var(--border);
+  }
+  .about-digest {
+    margin-top: 44px;
+  }
+</style>

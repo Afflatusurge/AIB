@@ -1,0 +1,34 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  title="Terms of Use — AIandBusiness"
+  description="Terms of use and informational disclaimers for AIandBusiness.com."
+>
+  <article class="legal-page">
+    <div class="container-narrow">
+      <span class="badge">Last updated: December 5, 2026</span>
+      <h1>Terms of Use</h1>
+      <div class="editorial-prose">
+        <p>All workflows, prompt templates, tool profiles, and calculators published on AIandBusiness.com are provided free of charge for general informational and educational purposes only.</p>
+        <h2>No Professional, Legal, or Financial Advice</h2>
+        <p>Nothing on this site constitutes legal, tax, accounting, financial, or security advice. Workflows covering contract screening, bookkeeping, or customer communications are operational starting points and always require human review and qualified professional oversight where appropriate.</p>
+        <h2>Reuse of Prompt Templates</h2>
+        <p>You are welcome to copy, adapt, and use the prompt templates and checklists published on AIandBusiness.com in your own internal work. Please verify third-party AI vendor terms, data-retention policies, and pricing directly on each provider's official website before production use.</p>
+        <h2>Accuracy &amp; Updates</h2>
+        <p>AI tools and pricing change rapidly. While we link to primary sources and note publication dates, we make no warranty regarding continuous accuracy or third-party service availability.</p>
+      </div>
+    </div>
+  </article>
+</BaseLayout>
+
+<style>
+  .legal-page { padding: 48px 0 24px; }
+  .legal-page h1 {
+    font-family: var(--font-serif);
+    font-size: clamp(2rem, 4vw, 2.8rem);
+    font-weight: 500;
+    margin: 14px 0 24px;
+  }
+</style>

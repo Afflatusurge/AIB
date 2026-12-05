@@ -1,0 +1,466 @@
+---
+import { render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import WorkflowDiagram from '../../components/WorkflowDiagram.astro';
+import MediaGallery from '../../components/MediaGallery.astro';
+import PromptBox from '../../components/PromptBox.astro';
+import UseCaseCard from '../../components/UseCaseCard.astro';
+import NewsletterForm from '../../components/NewsletterForm.astro';
+import { DEPARTMENT_MAP } from '../../data/departments';
+import { JOB_HUB_MAP } from '../../data/jobs';
+import { TOOL_MAP } from '../../data/tools';
+import {
+  getAllUseCases,
+  getUseCaseSlug,
+  READINESS_META,
+  SOURCE_TYPE_LABEL,
+  TEAM_SIZE_LABEL,
+} from '../../lib/use-cases';
+
+export async function getStaticPaths() {
+  const entries = await getAllUseCases();
+  return entries.map((entry) => ({
+    params: { slug: getUseCaseSlug(entry) },
+    props: { entry },
+  }));
+}
+
+const { entry } = Astro.props;
+const { data } = entry;
+const slug = getUseCaseSlug(entry);
+const { Content } = await render(entry);
+
+const dept = DEPARTMENT_MAP[data.department];
+const readiness = READINESS_META[data.readiness];
+const jobHub = JOB_HUB_MAP[data.jobSlug];
+const linkedTools = data.tools.map((s) => TOOL_MAP[s]).filter(Boolean);
+
+const allCases = await getAllUseCases();
+const related = allCases
+  .filter((c) => getUseCaseSlug(c) !== slug)
+  .sort((a, b) => {
+    const scoreA =
+      (a.data.department === data.department ? 3 : 0) +
+      a.data.tools.filter((t) => data.tools.includes(t)).length;
+    const scoreB =
+      (b.data.department === data.department ? 3 : 0) +
+      b.data.tools.filter((t) => data.tools.includes(t)).length;
+    return scoreB - scoreA;
+  })
+  .slice(0, 3);
+
+const siteBase = 'https://aiandbusiness.com';
+const pageUrl = `${siteBase}/use-cases/${slug}/`;
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'Article',
+    headline: data.title,
+    description: data.tagline,
+    datePublished: data.publishedAt,
+    dateModified: data.updatedAt || data.publishedAt,
+    image: `${siteBase}/og/${slug}.svg`,
+    author: { '@type': 'Organization', name: 'AIandBusiness', url: siteBase },
+    publisher: { '@type': 'Organization', name: 'AIandBusiness', url: siteBase },
+    citation: data.sourceUrl,
+    mainEntityOfPage: pageUrl,
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'HowTo',
+    name: data.title,
+    description: data.tagline,
+    step: data.after.steps.map((s, i) => ({
+      '@type': 'HowToStep',
+      position: i + 1,
+      name: s.label,
+      text: s.detail,
+    })),
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Use Cases', item: `${siteBase}/` },
+      { '@type': 'ListItem', position: 2, name: dept.name, item: `${siteBase}/workflows/${dept.id}/` },
+      { '@type': 'ListItem', position: 3, name: data.title, item: pageUrl },
+    ],
+  },
+];
+---
+
+<BaseLayout
+  title={`${data.title} — AIandBusiness`}
+  description={data.tagline}
+  ogType="article"
+  ogImage={`/og/${slug}.svg`}
+  jsonLd={jsonLd}
+>
+  <article class="uc-page">
+    <header class="uc-hero">
+      <div class="container-narrow">
+        <nav class="crumb" aria-label="Breadcrumb">
+          <a href="/">Use Cases</a>
+          <span>/</span>
+          <a href={`/workflows/${dept.id}/`}>{dept.name}</a>
+          {jobHub && (
+            <>
+              <span>/</span>
+              <a href={`/jobs/${jobHub.slug}/`}>{jobHub.title}</a>
+            </>
+          )}
+        </nav>
+
+        <div class="uc-badges">
+          <span class={`badge badge-${readiness.tone}`}>
+            <span class="badge-dot" aria-hidden="true"></span>
+            {readiness.label}
+          </span>
+          <span class="badge">{TEAM_SIZE_LABEL[data.teamSize]}</span>
+          <span class="badge">{SOURCE_TYPE_LABEL[data.sourceType]}</span>
+          <time class="uc-date mono" datetime={data.publishedAt}>Updated {data.updatedAt || data.publishedAt}</time>
+        </div>
+
+        <h1>{data.title}</h1>
+        <p class="uc-dek">{data.tagline}</p>
+
+        <div class="uc-actions-bar">
+          <button type="button" class="btn btn-secondary upvote-btn" data-upvote-btn data-slug={slug}>
+            ▲ Useful workflow <span class="mono" data-upvote-count></span>
+          </button>
+          <a href="#try-it-yourself" class="btn btn-accent">Jump to Prompt ↓</a>
+          <a href={data.sourceUrl} target="_blank" rel="noopener noreferrer" class="source-link">
+            Primary source: {data.sourceName} ↗
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <div class="container-narrow uc-body-stack">
+      <WorkflowDiagram
+        before={data.before}
+        after={data.after}
+        impactMetric={data.impactMetric}
+        setupTime={data.setupTime}
+        estimatedMonthlyCost={data.estimatedMonthlyCost}
+      />
+
+      <MediaGallery items={data.media} slug={slug} />
+
+      <div class="editorial-prose">
+        <Content />
+      </div>
+
+      <!-- Caveats & Real-World Boundaries -->
+      <section class="caveats-box" aria-labelledby="caveats-heading">
+        <div class="caveats-head">
+          <span class="caveats-kicker">Honest Reality Check</span>
+          <h2 id="caveats-heading">Caveats, Limits & What Breaks</h2>
+        </div>
+        <ul>
+          {data.caveats.map((c) => (
+            <li>{c}</li>
+          ))}
+        </ul>
+      </section>
+
+      <!-- Try It Yourself Prompt Box -->
+      <div id="try-it-yourself">
+        <PromptBox title={data.promptTitle} template={data.promptTemplate} />
+      </div>
+
+      <!-- Tools Used -->
+      <section class="tools-used">
+        <span class="sec-kicker">Stack Used in This Workflow</span>
+        <div class="tools-used-grid">
+          {linkedTools.map((tool) => (
+            <a href={`/tools/${tool.slug}/`} class="tool-ref-card">
+              <div class="tool-ref-top">
+                <strong>{tool.name}</strong>
+                <span>Profile & updates →</span>
+              </div>
+              <p>{tool.blurb}</p>
+            </a>
+          ))}
+        </div>
+      </section>
+
+      <!-- Verification Footer -->
+      <footer class="source-footer">
+        <div>
+          <strong>Independent verification:</strong> Grounded in{' '}
+          <a href={data.sourceUrl} target="_blank" rel="noopener noreferrer">{data.sourceName} ↗</a>.
+          AIandBusiness accepts zero affiliate commissions or sponsorships from any tool listed here.
+        </div>
+        <a href="/calculator/" class="btn btn-secondary">Model ROI in Calculator →</a>
+      </footer>
+
+      <NewsletterForm sourcePage={`/use-cases/${slug}/`} />
+    </div>
+
+    {related.length > 0 && (
+      <section class="related-section">
+        <div class="container">
+          <div class="rel-head">
+            <h2>Related Business Workflows</h2>
+            <a href={`/workflows/${dept.id}/`}>More in {dept.shortName} →</a>
+          </div>
+          <div class="rel-grid">
+            {related.map((item) => (
+              <UseCaseCard entry={item} />
+            ))}
+          </div>
+        </div>
+      </section>
+    )}
+  </article>
+</BaseLayout>
+
+<script is:inline>
+  (() => {
+    const btn = document.querySelector('[data-upvote-btn]');
+    if (!btn) return;
+    const slug = btn.getAttribute('data-slug') || '';
+    const countEl = btn.querySelector('[data-upvote-count]');
+    const storageKey = `aib-upvoted-${slug}`;
+
+    if (window.localStorage.getItem(storageKey) === '1') {
+      btn.classList.add('is-upvoted');
+    }
+
+    btn.addEventListener('click', async () => {
+      if (window.localStorage.getItem(storageKey) === '1') return;
+      btn.classList.add('is-upvoted');
+      window.localStorage.setItem(storageKey, '1');
+      try {
+        const res = await fetch('/api/upvote', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ slug }),
+        });
+        const data = await res.json();
+        if (res.ok && typeof data.count === 'number' && countEl) {
+          countEl.textContent = `· ${data.count}`;
+        }
+      } catch {
+        // Optimistic local state still feels responsive offline
+      }
+    });
+  })();
+</script>
+
+<style>
+  .uc-hero {
+    padding: 40px 0 36px;
+    border-bottom: 1px solid var(--border);
+    background: linear-gradient(180deg, #FAF8F4 0%, #F5F1E8 100%);
+  }
+  .crumb {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--ink-3);
+    margin-bottom: 18px;
+  }
+  .crumb a:hover {
+    color: var(--accent);
+  }
+  .uc-badges {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+  .uc-date {
+    font-size: 12px;
+    color: var(--ink-3);
+    margin-left: auto;
+  }
+  .uc-hero h1 {
+    font-family: var(--font-serif);
+    font-size: clamp(2rem, 4vw, 2.95rem);
+    font-weight: 500;
+    line-height: 1.12;
+    letter-spacing: -0.025em;
+    margin: 0 0 16px;
+  }
+  .uc-dek {
+    margin: 0 0 24px;
+    font-size: 17.5px;
+    line-height: 1.6;
+    color: var(--ink-2);
+  }
+  .uc-actions-bar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .upvote-btn.is-upvoted {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .source-link {
+    margin-left: auto;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--ink-2);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .source-link:hover {
+    color: var(--accent);
+  }
+
+  .uc-body-stack {
+    padding-top: 36px;
+    display: flex;
+    flex-direction: column;
+    gap: 32px;
+  }
+
+  .caveats-box {
+    background: #FBF6F3;
+    border: 1px solid rgba(182, 75, 40, 0.22);
+    border-left: 4px solid var(--terracotta);
+    border-radius: var(--radius-md);
+    padding: 22px 24px;
+  }
+  .caveats-kicker {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--terracotta);
+    margin-bottom: 4px;
+  }
+  .caveats-box h2 {
+    font-family: var(--font-serif);
+    font-size: 22px;
+    font-weight: 600;
+    margin: 0 0 12px;
+  }
+  .caveats-box ul {
+    margin: 0;
+    padding-left: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 14.5px;
+    line-height: 1.6;
+    color: var(--ink-2);
+  }
+
+  .sec-kicker {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--accent);
+    margin-bottom: 12px;
+  }
+  .tools-used-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 14px;
+  }
+  .tool-ref-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 16px 18px;
+    transition: border-color 0.15s ease, transform 0.15s ease;
+  }
+  .tool-ref-card:hover {
+    border-color: var(--accent);
+    transform: translateY(-1px);
+  }
+  .tool-ref-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+  .tool-ref-top strong {
+    font-size: 15px;
+    color: var(--ink);
+  }
+  .tool-ref-top span {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--accent);
+  }
+  .tool-ref-card p {
+    margin: 0;
+    font-size: 13.5px;
+    line-height: 1.5;
+    color: var(--ink-2);
+  }
+
+  .source-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    flex-wrap: wrap;
+    padding: 18px 20px;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    font-size: 13.5px;
+    color: var(--ink-2);
+  }
+  .source-footer a:not(.btn) {
+    color: var(--accent);
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
+  .related-section {
+    margin-top: 64px;
+    padding-top: 48px;
+    border-top: 1px solid var(--border);
+  }
+  .rel-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 22px;
+  }
+  .rel-head h2 {
+    font-family: var(--font-serif);
+    font-size: 28px;
+    font-weight: 600;
+    margin: 0;
+  }
+  .rel-head a {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--accent);
+  }
+  .rel-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px;
+  }
+  @media (max-width: 960px) {
+    .rel-grid {
+      grid-template-columns: 1fr;
+    }
+    .source-link {
+      margin-left: 0;
+    }
+  }
+</style>

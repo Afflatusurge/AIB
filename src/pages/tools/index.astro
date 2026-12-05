@@ -1,0 +1,273 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import NewsletterForm from '../../components/NewsletterForm.astro';
+import { TOOLS, TOOL_CATEGORIES } from '../../data/tools';
+import { getAllUseCases } from '../../lib/use-cases';
+
+const useCases = await getAllUseCases();
+const toolCaseCounts = Object.fromEntries(
+  TOOLS.map((t) => [t.slug, useCases.filter((u) => u.data.tools.includes(t.slug)).length])
+);
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'CollectionPage',
+  name: 'AI Tools Radar — 28 Official AI Tools Tracked for Business Workflows',
+  description:
+    'Independent business profiles, official release channels, pricing structures, and verified real-world workflows across 28 leading AI tools. Zero affiliate links.',
+  url: 'https://aiandbusiness.com/tools/',
+};
+---
+
+<BaseLayout
+  title="Tools Radar (28 AI Tools Tracked) — AIandBusiness"
+  description="Independent business profiles, official changelog trackers, and verified real-world workflows for 28 AI tools used by solo founders and lean teams. Zero affiliate links."
+  jsonLd={jsonLd}
+>
+  <header class="tr-hero">
+    <div class="container">
+      <span class="badge badge-emerald">
+        <span class="badge-dot" aria-hidden="true"></span>
+        {TOOLS.length} official tools tracked · Zero affiliate links
+      </span>
+      <h1>AI Tools Radar</h1>
+      <p class="tr-lede">
+        Every tool below gets an independent profile linking directly to its official release channel, plain-English pricing structure, peer alternatives, and every real business workflow in our library built with it.
+      </p>
+
+      <div class="tr-filters" data-tool-filters>
+        <button type="button" class="chip is-active" data-cat="*">
+          All Categories <span class="chip-count">{TOOLS.length}</span>
+        </button>
+        {TOOL_CATEGORIES.map((cat) => {
+          const count = TOOLS.filter((t) => t.category === cat.id).length;
+          return (
+            <button type="button" class="chip" data-cat={cat.id}>
+              {cat.label} <span class="chip-count">{count}</span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  </header>
+
+  <section class="tr-body">
+    <div class="container">
+      {TOOL_CATEGORIES.map((cat) => {
+        const catTools = TOOLS.filter((t) => t.category === cat.id);
+        return (
+          <div class="tr-group" data-tool-group={cat.id}>
+            <div class="tr-group-head">
+              <h2>{cat.label}</h2>
+              <p>{cat.description}</p>
+            </div>
+            <div class="tr-grid">
+              {catTools.map((tool) => {
+                const wfCount = toolCaseCounts[tool.slug] || 0;
+                const latest = tool.recentUpdates[0];
+                return (
+                  <article class="tr-card">
+                    <a href={`/tools/${tool.slug}/`} class="tr-card-main">
+                      <div class="tr-card-top">
+                        <h3>{tool.name}</h3>
+                        {wfCount > 0 && (
+                          <span class="tr-wf-pill mono">{wfCount} workflow{wfCount === 1 ? '' : 's'}</span>
+                        )}
+                      </div>
+                      <p class="tr-blurb">{tool.blurb}</p>
+                      <div class="tr-best">
+                        <strong>Best for:</strong> {tool.bestFor}
+                      </div>
+                      {latest && (
+                        <div class="tr-update">
+                          <span class="mono">{latest.date}</span> · {latest.title}
+                        </div>
+                      )}
+                    </a>
+                    <footer class="tr-card-foot">
+                      <a href={`/tools/${tool.slug}/`} class="tr-profile-link">Open tool profile →</a>
+                      <a href={tool.changelogUrl} target="_blank" rel="noopener noreferrer" class="tr-ext">Official news ↗</a>
+                    </footer>
+                  </article>
+                );
+              })}
+            </div>
+          </div>
+        );
+      })}
+
+      <div class="tr-digest">
+        <NewsletterForm sourcePage="/tools/" />
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<script is:inline>
+  (() => {
+    const btns = document.querySelectorAll('[data-tool-filters] [data-cat]');
+    const groups = document.querySelectorAll('[data-tool-group]');
+    btns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const cat = btn.getAttribute('data-cat') || '*';
+        btns.forEach((b) => b.classList.toggle('is-active', b === btn));
+        groups.forEach((g) => {
+          g.style.display = cat === '*' || g.getAttribute('data-tool-group') === cat ? '' : 'none';
+        });
+      });
+    });
+  })();
+</script>
+
+<style>
+  .tr-hero {
+    padding: 44px 0 38px;
+    border-bottom: 1px solid var(--border);
+    background: linear-gradient(180deg, #FAF8F4 0%, #F5F1E8 100%);
+  }
+  .tr-hero h1 {
+    font-family: var(--font-serif);
+    font-size: clamp(2.1rem, 4vw, 3.1rem);
+    font-weight: 500;
+    letter-spacing: -0.025em;
+    margin: 14px 0 12px;
+    line-height: 1.1;
+  }
+  .tr-lede {
+    margin: 0 0 24px;
+    max-width: 680px;
+    font-size: 16.5px;
+    line-height: 1.6;
+    color: var(--ink-2);
+  }
+  .tr-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .tr-body {
+    padding: 44px 0 0;
+  }
+  .tr-group {
+    margin-bottom: 48px;
+  }
+  .tr-group-head {
+    margin-bottom: 18px;
+  }
+  .tr-group-head h2 {
+    font-family: var(--font-serif);
+    font-size: 26px;
+    font-weight: 600;
+    margin: 0 0 4px;
+  }
+  .tr-group-head p {
+    margin: 0;
+    font-size: 14.5px;
+    color: var(--ink-3);
+  }
+  .tr-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+  }
+  .tr-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-sm);
+    display: flex;
+    flex-direction: column;
+    transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
+  }
+  .tr-card:hover {
+    border-color: var(--border-strong);
+    box-shadow: var(--shadow-card);
+    transform: translateY(-2px);
+  }
+  .tr-card-main {
+    padding: 20px 20px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    flex: 1;
+  }
+  .tr-card-top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .tr-card-top h3 {
+    font-family: var(--font-serif);
+    font-size: 20px;
+    font-weight: 600;
+    margin: 0;
+    color: var(--ink);
+  }
+  .tr-card:hover .tr-card-top h3 {
+    color: var(--accent);
+  }
+  .tr-wf-pill {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--accent);
+    background: var(--accent-soft);
+    padding: 3px 8px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .tr-blurb {
+    margin: 0;
+    font-size: 13.5px;
+    line-height: 1.5;
+    color: var(--ink-2);
+  }
+  .tr-best {
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--ink-3);
+  }
+  .tr-best strong {
+    color: var(--ink-2);
+  }
+  .tr-update {
+    font-size: 12.5px;
+    line-height: 1.45;
+    color: var(--ink-2);
+    background: var(--bg-canvas);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 10px;
+  }
+  .tr-card-foot {
+    padding: 12px 20px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12.5px;
+    font-weight: 600;
+  }
+  .tr-profile-link {
+    color: var(--accent);
+  }
+  .tr-ext {
+    color: var(--ink-3);
+  }
+  .tr-ext:hover {
+    color: var(--ink);
+  }
+  .tr-digest {
+    margin-top: 24px;
+  }
+  @media (max-width: 980px) {
+    .tr-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 640px) {
+    .tr-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

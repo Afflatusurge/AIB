@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="1120" height="540" viewBox="0 0 1120 540" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect width="1120" height="540" rx="18" fill="#FAF8F4"/>
+  <rect x="20" y="20" width="1080" height="500" rx="14" fill="#FFFFFF" stroke="#161614" stroke-opacity="0.12"/>
+  <text x="48" y="64" fill="#165B46" font-family="ui-monospace, monospace" font-size="12" font-weight="700" letter-spacing="1">SYSTEM ARCHITECTURE · HUMAN-IN-THE-LOOP SUPPORT TRIAGE</text>
+  <text x="48" y="96" fill="#161614" font-family="Georgia, serif" font-size="26" font-weight="600">How Tickets Split Between Docs-Grounded Drafts &amp; Direct Human Escalation</text>
+
+  <!-- Node 1: Inbound -->
+  <rect x="48" y="156" width="210" height="126" rx="12" fill="#F3EFE7" stroke="#161614" stroke-opacity="0.18"/>
+  <text x="68" y="186" fill="#757068" font-family="ui-monospace, monospace" font-size="11" font-weight="700">01 · INBOUND</text>
+  <text x="68" y="214" fill="#161614" font-family="system-ui, sans-serif" font-size="17" font-weight="700">Customer Ticket</text>
+  <text x="68" y="240" fill="#46433D" font-family="system-ui, sans-serif" font-size="13">Help Scout, Front, or</text>
+  <text x="68" y="258" fill="#46433D" font-family="system-ui, sans-serif" font-size="13">support@ inbox webhook</text>
+
+  <path d="M258 219 H312" stroke="#161614" stroke-opacity="0.45" stroke-width="2"/>
+  <polygon points="312,213 324,219 312,225" fill="#161614" fill-opacity="0.5"/>
+
+  <!-- Node 2: Classifier -->
+  <rect x="326" y="144" width="236" height="150" rx="12" fill="#FAF1DF" stroke="#8C5A12" stroke-opacity="0.32"/>
+  <text x="346" y="174" fill="#8C5A12" font-family="ui-monospace, monospace" font-size="11" font-weight="700">02 · RISK CLASSIFIER</text>
+  <text x="346" y="202" fill="#161614" font-family="system-ui, sans-serif" font-size="17" font-weight="700">Intent &amp; Urgency Gate</text>
+  <text x="346" y="228" fill="#46433D" font-family="system-ui, sans-serif" font-size="13">Structured JSON via OpenAI:</text>
+  <text x="346" y="248" fill="#46433D" font-family="ui-monospace, monospace" font-size="12">category · priority</text>
+  <text x="346" y="268" fill="#46433D" font-family="ui-monospace, monospace" font-size="12">should_escalate: bool</text>
+
+  <!-- Branch Up: Escalate -->
+  <path d="M562 184 H622 V156 H658" stroke="#B64B28" stroke-width="2" fill="none"/>
+  <polygon points="658,150 670,156 658,162" fill="#B64B28"/>
+  <rect x="672" y="114" width="388" height="104" rx="12" fill="#FBF6F3" stroke="#B64B28" stroke-opacity="0.35"/>
+  <text x="692" y="142" fill="#B64B28" font-family="ui-monospace, monospace" font-size="11" font-weight="700">PATH A · DIRECT HUMAN ESCALATION (NO AI DRAFT)</text>
+  <text x="692" y="168" fill="#161614" font-family="system-ui, sans-serif" font-size="16" font-weight="700">Billing Disputes · Refunds · Security · Bugs</text>
+  <text x="692" y="194" fill="#46433D" font-family="system-ui, sans-serif" font-size="13">Routes to urgent queue with 2-line context note.</text>
+
+  <!-- Branch Down: Draft -->
+  <path d="M562 252 H622 V328 H658" stroke="#165B46" stroke-width="2" fill="none"/>
+  <polygon points="658,322 670,328 658,334" fill="#165B46"/>
+  <rect x="672" y="254" width="388" height="156" rx="12" fill="#F3F8F6" stroke="#165B46" stroke-opacity="0.35"/>
+  <text x="692" y="282" fill="#165B46" font-family="ui-monospace, monospace" font-size="11" font-weight="700">PATH B · DOCS-GROUNDED DRAFT (CLAUDE)</text>
+  <text x="692" y="310" fill="#161614" font-family="system-ui, sans-serif" font-size="16" font-weight="700">Repeatable How-To &amp; Setup Questions</text>
+  <text x="692" y="336" fill="#46433D" font-family="system-ui, sans-serif" font-size="13">1. Matches ONLY verified Markdown help-center docs</text>
+  <text x="692" y="358" fill="#46433D" font-family="system-ui, sans-serif" font-size="13">2. Inserts exact doc URLs — zero invented promises</text>
+  <text x="692" y="380" fill="#165B46" font-family="system-ui, sans-serif" font-size="13" font-weight="700">3. Saved as draft for 30s human approval</text>
+
+  <!-- Bottom Note -->
+  <rect x="48" y="444" width="1012" height="48" rx="10" fill="#F3EFE7"/>
+  <text x="68" y="473" fill="#46433D" font-family="ui-monospace, monospace" font-size="12.5">Rule of thumb: Run draft-only for 14 days and measure zero-edit rate before ever enabling auto-send.</text>
+</svg>

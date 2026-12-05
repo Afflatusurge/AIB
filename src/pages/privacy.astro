@@ -1,0 +1,36 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  title="Privacy Policy — AIandBusiness"
+  description="How AIandBusiness handles analytics consent, free newsletter emails, and community workflow submissions."
+>
+  <article class="legal-page">
+    <div class="container-narrow">
+      <span class="badge">Last updated: December 5, 2026</span>
+      <h1>Privacy Policy</h1>
+      <div class="editorial-prose">
+        <p>AIandBusiness.com is an independent, non-commercial publication. We run zero third-party advertising networks and never sell, rent, or trade visitor data.</p>
+        <h2>1. Analytics</h2>
+        <p>We use Google Analytics 4 configured with Consent Mode v2. Advertising signals remain permanently denied. Anonymous measurement cookies are only enabled if you explicitly click <strong>Allow</strong> on the consent banner. You can change your preference anytime via "Privacy Preferences" in the footer.</p>
+        <h2>2. Weekly Digest Subscriptions</h2>
+        <p>If you subscribe to our free Sunday digest, we store only your email address and the page you subscribed from in our database solely to deliver the digest. Every email includes a one-click unsubscribe link.</p>
+        <h2>3. Community Submissions</h2>
+        <p>If you submit a workflow via <code>/submit/</code>, we store the details you voluntarily provide to review and attribute your contribution. Providing your email is optional.</p>
+        <h2>4. External Links</h2>
+        <p>Our library links directly to primary sources and official AI vendor websites without affiliate tracking parameters. Those external sites operate under their own privacy policies.</p>
+      </div>
+    </div>
+  </article>
+</BaseLayout>
+
+<style>
+  .legal-page { padding: 48px 0 24px; }
+  .legal-page h1 {
+    font-family: var(--font-serif);
+    font-size: clamp(2rem, 4vw, 2.8rem);
+    font-weight: 500;
+    margin: 14px 0 24px;
+  }
+</style>

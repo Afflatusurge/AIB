@@ -1,18 +1,21 @@
 {
-  "name": "aiandbusiness-antigravity",
+  "name": "aiandbusiness",
   "type": "module",
-  "version": "0.0.1",
+  "version": "3.0.0",
   "engines": {
     "node": "22.x"
   },
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
-    "check:types": "tsc --noEmit",
     "preview": "astro preview",
     "astro": "astro",
-    "test:news": "node --experimental-strip-types --test tests/*.test.ts",
-    "audit:briefs": "node scripts/audit-existing-briefs.mjs"
+    "check:types": "tsc --noEmit",
+    "content:validate": "node scripts/validate-content.mjs",
+    "signals:fetch": "node scripts/fetch-signals.mjs",
+    "social:generate": "node scripts/generate-social-assets.mjs",
+    "new:use-case": "node scripts/new-use-case.mjs",
+    "test": "node --experimental-strip-types --test tests/*.test.ts"
   },
   "dependencies": {
     "@astrojs/sitemap": "^3.7.2",

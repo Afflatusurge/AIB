@@ -1,0 +1,190 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import UseCaseCard from '../../components/UseCaseCard.astro';
+import NewsletterForm from '../../components/NewsletterForm.astro';
+import { DEPARTMENTS, type DepartmentMeta } from '../../data/departments';
+import { JOB_HUBS } from '../../data/jobs';
+import { getAllUseCases } from '../../lib/use-cases';
+
+export async function getStaticPaths() {
+  return DEPARTMENTS.map((dept) => ({
+    params: { department: dept.id },
+    props: { dept },
+  }));
+}
+
+interface Props {
+  dept: DepartmentMeta;
+}
+
+const { dept } = Astro.props;
+const allCases = await getAllUseCases();
+const deptCases = allCases.filter((u) => u.data.department === dept.id);
+const deptJobs = JOB_HUBS.filter((j) => j.department === dept.id);
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'CollectionPage',
+  name: `AI Workflows for ${dept.name}`,
+  description: dept.description,
+  url: `https://aiandbusiness.com/workflows/${dept.id}/`,
+};
+---
+
+<BaseLayout
+  title={`AI Workflows for ${dept.name} — AIandBusiness`}
+  description={dept.description}
+  jsonLd={jsonLd}
+>
+  <header class="hub-hero">
+    <div class="container">
+      <nav class="crumb" aria-label="Breadcrumb">
+        <a href="/">Use Cases</a>
+        <span>/</span>
+        <span>{dept.name}</span>
+      </nav>
+      <span class="hub-kicker" style={`color: ${dept.accent}; background: ${dept.accentSoft};`}>
+        {deptCases.length} Verified Workflows
+      </span>
+      <h1>AI Workflows for {dept.name}</h1>
+      <p class="hub-lede">{dept.description}</p>
+
+      <div class="hub-pills">
+        {DEPARTMENTS.map((d) => (
+          <a href={`/workflows/${d.id}/`} class={`chip ${d.id === dept.id ? 'is-active' : ''}`}>
+            {d.shortName}
+          </a>
+        ))}
+      </div>
+    </div>
+  </header>
+
+  <section class="hub-body">
+    <div class="container">
+      <div class="hub-grid">
+        {deptCases.map((entry) => (
+          <UseCaseCard entry={entry} />
+        ))}
+      </div>
+
+      {deptJobs.length > 0 && (
+        <div class="hub-jobs">
+          <h2>Focused Guides in {dept.shortName}</h2>
+          <div class="hub-job-list">
+            {deptJobs.map((j) => (
+              <a href={`/jobs/${j.slug}/`} class="hub-job-link">
+                <strong>{j.question}</strong>
+                <span>{j.description}</span>
+              </a>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <div class="hub-digest">
+        <NewsletterForm sourcePage={`/workflows/${dept.id}/`} />
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .hub-hero {
+    padding: 44px 0 38px;
+    border-bottom: 1px solid var(--border);
+    background: linear-gradient(180deg, #FAF8F4 0%, #F5F1E8 100%);
+  }
+  .crumb {
+    display: flex;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--ink-3);
+    margin-bottom: 16px;
+  }
+  .crumb a:hover {
+    color: var(--accent);
+  }
+  .hub-kicker {
+    display: inline-block;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 5px 12px;
+    border-radius: var(--radius-pill);
+    margin-bottom: 14px;
+  }
+  .hub-hero h1 {
+    font-family: var(--font-serif);
+    font-size: clamp(2rem, 4vw, 3rem);
+    font-weight: 500;
+    letter-spacing: -0.025em;
+    line-height: 1.1;
+    margin: 0 0 14px;
+  }
+  .hub-lede {
+    margin: 0 0 24px;
+    max-width: 680px;
+    font-size: 16.5px;
+    line-height: 1.6;
+    color: var(--ink-2);
+  }
+  .hub-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .hub-body {
+    padding: 44px 0 0;
+  }
+  .hub-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px;
+  }
+  .hub-jobs {
+    margin-top: 48px;
+    padding-top: 36px;
+    border-top: 1px solid var(--border);
+  }
+  .hub-jobs h2 {
+    font-family: var(--font-serif);
+    font-size: 24px;
+    font-weight: 600;
+    margin: 0 0 16px;
+  }
+  .hub-job-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 14px;
+  }
+  .hub-job-link {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 18px 20px;
+  }
+  .hub-job-link:hover {
+    border-color: var(--accent);
+  }
+  .hub-job-link strong {
+    font-family: var(--font-serif);
+    font-size: 19px;
+    color: var(--ink);
+  }
+  .hub-job-link span {
+    font-size: 13.5px;
+    color: var(--ink-2);
+  }
+  .hub-digest {
+    margin-top: 52px;
+  }
+  @media (max-width: 960px) {
+    .hub-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

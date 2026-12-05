@@ -1,37 +1,14 @@
 ---
-interface Props {
-  lang: string;
-}
-
-const { lang } = Astro.props;
-
-const copy = {
-  en: {
-    text: 'We may use analytics to understand what readers find useful. Do you allow anonymous measurement cookies?',
-    yes: 'Yes',
-    no: 'No',
-  },
-  zh: {
-    text: '我们可能会使用分析工具了解哪些内容对读者更有帮助。是否允许匿名统计类 Cookie？',
-    yes: '允许',
-    no: '拒绝',
-  },
-  ja: {
-    text: '読者にとって役立つ内容を把握するため、分析ツールを使う場合があります。匿名の計測 Cookie を許可しますか？',
-    yes: '許可する',
-    no: '許可しない',
-  },
-} as const;
-
-const c = copy[lang as keyof typeof copy] || copy.en;
 ---
 
 <aside class="consent-banner" data-consent-banner hidden aria-live="polite">
   <div class="consent-inner">
-    <p>{c.text}</p>
+    <p>
+      We run zero ads and zero trackers. May we use privacy-respecting anonymous analytics to see which workflows help readers most?
+    </p>
     <div class="consent-actions">
-      <button type="button" class="consent-btn consent-accept" data-consent-choice="yes">{c.yes}</button>
-      <button type="button" class="consent-btn consent-decline" data-consent-choice="no">{c.no}</button>
+      <button type="button" class="btn btn-primary consent-btn" data-consent-choice="yes">Allow</button>
+      <button type="button" class="btn btn-secondary consent-btn" data-consent-choice="no">Decline</button>
     </div>
   </div>
 </aside>
@@ -41,16 +18,10 @@ const c = copy[lang as keyof typeof copy] || copy.en;
     const storageKey = 'aib-analytics-consent';
     const banner = document.querySelector('[data-consent-banner]');
     if (!banner) return;
-    const acceptButton = banner.querySelector('[data-consent-choice="yes"]');
-
-    const openBanner = () => {
-      banner.hidden = false;
-      acceptButton?.focus();
-    };
 
     const existing = window.localStorage.getItem(storageKey);
     if (!existing) {
-      openBanner();
+      banner.hidden = false;
     }
 
     banner.querySelectorAll('[data-consent-choice]').forEach((button) => {
@@ -63,7 +34,7 @@ const c = copy[lang as keyof typeof copy] || copy.en;
     });
 
     window.addEventListener('aib:open-consent-settings', () => {
-      openBanner();
+      banner.hidden = false;
     });
   })();
 </script>
@@ -71,75 +42,56 @@ const c = copy[lang as keyof typeof copy] || copy.en;
 <style>
   .consent-banner {
     position: fixed;
-    left: 24px;
-    right: 24px;
-    bottom: 22px;
-    z-index: 80;
+    left: 20px;
+    right: 20px;
+    bottom: 20px;
+    z-index: 90;
     display: flex;
     justify-content: center;
     pointer-events: none;
   }
+  .consent-banner[hidden] {
+    display: none;
+  }
   .consent-inner {
-    width: min(760px, 100%);
-    background: rgba(251, 248, 241, 0.96);
-    border: 1px solid var(--border-subtle);
-    border-radius: 22px;
-    box-shadow: 0 20px 42px rgba(32, 27, 24, 0.12);
-    padding: 14px 16px;
+    width: min(740px, 100%);
+    background: rgba(255, 255, 255, 0.96);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-lift);
+    padding: 14px 18px;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 16px;
     pointer-events: auto;
-    backdrop-filter: blur(18px);
-    -webkit-backdrop-filter: blur(18px);
+    backdrop-filter: blur(14px);
   }
   .consent-inner p {
-    font-size: 0.92rem;
-    color: var(--text-secondary);
-    line-height: 1.55;
     margin: 0;
+    font-size: 13.5px;
+    line-height: 1.5;
+    color: var(--ink-2);
   }
   .consent-actions {
     display: flex;
-    gap: 10px;
+    gap: 8px;
     flex-shrink: 0;
   }
   .consent-btn {
-    border: 1px solid var(--border-subtle);
-    border-radius: 999px;
-    background: var(--bg-card);
-    color: var(--text-primary);
-    padding: 10px 16px;
-    font-size: 0.82rem;
-    font-weight: 700;
-    cursor: pointer;
-    transition: all 0.2s ease;
+    padding: 8px 14px;
+    font-size: 13px;
   }
-  .consent-btn:hover {
-    border-color: var(--border-hover);
-    transform: translateY(-1px);
-  }
-  .consent-accept {
-    background: var(--text-primary);
-    color: var(--bg-primary);
-  }
-  @media (max-width: 720px) {
-    .consent-banner {
-      left: 16px;
-      right: 16px;
-      bottom: 16px;
-    }
+  @media (max-width: 640px) {
     .consent-inner {
-      align-items: flex-start;
       flex-direction: column;
+      align-items: flex-start;
     }
     .consent-actions {
       width: 100%;
     }
     .consent-btn {
       flex: 1;
-      justify-content: center;
     }
   }
 </style>

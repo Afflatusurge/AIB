@@ -1,0 +1,534 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import NewsletterForm from '../components/NewsletterForm.astro';
+
+const presets = [
+  {
+    name: 'Tier-1 Support Triage',
+    hoursPerWeek: 10,
+    hourlyRate: 45,
+    automationPct: 65,
+    reviewPct: 20,
+    monthlyToolCost: 40,
+    setupHours: 4,
+  },
+  {
+    name: 'Monthly Invoice OCR',
+    hoursPerWeek: 2.5,
+    hourlyRate: 60,
+    automationPct: 80,
+    reviewPct: 15,
+    monthlyToolCost: 15,
+    setupHours: 3,
+  },
+  {
+    name: 'B2B Pre-Call Research',
+    hoursPerWeek: 6,
+    hourlyRate: 85,
+    automationPct: 75,
+    reviewPct: 15,
+    monthlyToolCost: 35,
+    setupHours: 2,
+  },
+  {
+    name: 'Solo Content Localization',
+    hoursPerWeek: 5,
+    hourlyRate: 70,
+    automationPct: 70,
+    reviewPct: 20,
+    monthlyToolCost: 60,
+    setupHours: 2,
+  },
+];
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'WebApplication',
+  name: 'AI Workflow ROI & Stack Cost Calculator',
+  url: 'https://aiandbusiness.com/calculator/',
+  applicationCategory: 'BusinessApplication',
+  operatingSystem: 'Web',
+  offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+  description:
+    'Free interactive calculator to estimate realistic net monthly savings, payback period, and annual ROI of automating a business workflow with AI—including human QA review overhead.',
+};
+---
+
+<BaseLayout
+  title="Free AI Workflow ROI & Cost Calculator — AIandBusiness"
+  description="Calculate realistic net monthly savings, payback period, and annual ROI before automating a business workflow with AI. Accounts for human review overhead—zero signup required."
+  ogImage="/og/calculator.svg"
+  jsonLd={jsonLd}
+>
+  <header class="calc-hero">
+    <div class="container">
+      <span class="badge badge-emerald">
+        <span class="badge-dot" aria-hidden="true"></span>
+        Free Interactive Utility · Zero Login · Shareable URL
+      </span>
+      <h1>AI Workflow ROI &amp; Cost Calculator</h1>
+      <p class="calc-lede">
+        Most AI ROI calculators pretend automation is 100% hands-free. This one explicitly deducts <strong>human review overhead</strong>, initial setup time, and monthly subscriptions/API costs so you get an honest go/no-go decision.
+      </p>
+
+      <div class="preset-bar">
+        <span class="preset-label">Load a realistic preset:</span>
+        {presets.map((p) => (
+          <button
+            type="button"
+            class="chip"
+            data-preset={JSON.stringify(p)}
+          >
+            {p.name}
+          </button>
+        ))}
+      </div>
+    </div>
+  </header>
+
+  <section class="calc-section">
+    <div class="container calc-grid">
+      <!-- Inputs Panel -->
+      <div class="calc-inputs" data-calc-form>
+        <h2>1. Your Current Workflow Inputs</h2>
+
+        <div class="field">
+          <div class="field-top">
+            <label for="hoursPerWeek">Manual hours spent per week</label>
+            <strong class="mono" data-val-hoursPerWeek>8 hrs/wk</strong>
+          </div>
+          <input id="hoursPerWeek" type="range" min="1" max="80" step="0.5" value="8" />
+        </div>
+
+        <div class="field">
+          <div class="field-top">
+            <label for="hourlyRate">Effective hourly labor cost ($/hr)</label>
+            <strong class="mono" data-val-hourlyRate>$65/hr</strong>
+          </div>
+          <input id="hourlyRate" type="range" min="15" max="250" step="5" value="65" />
+        </div>
+
+        <div class="field">
+          <div class="field-top">
+            <label for="automationPct">Share of work AI can reliably draft/handle</label>
+            <strong class="mono" data-val-automationPct>70%</strong>
+          </div>
+          <input id="automationPct" type="range" min="10" max="95" step="5" value="70" />
+        </div>
+
+        <div class="field">
+          <div class="field-top">
+            <label for="reviewPct">Human QA &amp; exception-handling overhead (% of AI-handled time)</label>
+            <strong class="mono" data-val-reviewPct>20%</strong>
+          </div>
+          <input id="reviewPct" type="range" min="0" max="60" step="5" value="20" />
+        </div>
+
+        <div class="field-pair">
+          <div class="field-num">
+            <label for="monthlyToolCost">Monthly AI tools / API cost ($)</label>
+            <input id="monthlyToolCost" type="number" min="0" max="5000" step="5" value="40" />
+          </div>
+          <div class="field-num">
+            <label for="setupHours">One-time build &amp; testing time (hrs)</label>
+            <input id="setupHours" type="number" min="0" max="200" step="1" value="4" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Outputs Panel -->
+      <div class="calc-results">
+        <div class="verdict-banner" data-verdict-box>
+          <span class="verdict-kicker">Honest Assessment</span>
+          <strong data-verdict-title>Strong ROI — Worth Automating Now</strong>
+          <p data-verdict-note>Net monthly value comfortably outweighs subscription cost and pays back setup time quickly.</p>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi is-primary">
+            <span>Net Monthly Savings</span>
+            <strong class="mono" data-out-netMonthly>$1,219</strong>
+          </div>
+          <div class="kpi">
+            <span>Net Hours Saved / Month</span>
+            <strong class="mono" data-out-netHours>19.4 hrs</strong>
+          </div>
+          <div class="kpi">
+            <span>Annual Net Value (after setup)</span>
+            <strong class="mono" data-out-annualNet>$14,368</strong>
+          </div>
+          <div class="kpi">
+            <span>Setup Payback Period</span>
+            <strong class="mono" data-out-payback>~6 days</strong>
+          </div>
+        </div>
+
+        <div class="breakdown">
+          <h3>Transparent Math Breakdown</h3>
+          <ul>
+            <li><span>Current monthly labor cost (4.33 wks/mo)</span><strong class="mono" data-b-current>$2,252</strong></li>
+            <li><span>Gross time offloaded to AI</span><strong class="mono" data-b-gross>24.2 hrs/mo</strong></li>
+            <li><span>Minus human QA &amp; edge-case review</span><strong class="mono" data-b-review>-4.8 hrs/mo</strong></li>
+            <li><span>Minus monthly AI subscriptions / API</span><strong class="mono" data-b-tools>-$40/mo</strong></li>
+            <li><span>One-time setup cost (amortized in Year 1)</span><strong class="mono" data-b-setup>$260</strong></li>
+          </ul>
+        </div>
+
+        <div class="calc-actions">
+          <button type="button" class="btn btn-primary" data-copy-share>Copy Shareable Link</button>
+          <a href="/" class="btn btn-secondary">Browse Verified Workflows →</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="container calc-bottom">
+      <NewsletterForm sourcePage="/calculator/" />
+    </div>
+  </section>
+</BaseLayout>
+
+<script is:inline>
+  (() => {
+    const ids = ['hoursPerWeek', 'hourlyRate', 'automationPct', 'reviewPct', 'monthlyToolCost', 'setupHours'];
+    const els = Object.fromEntries(ids.map((id) => [id, document.getElementById(id)]));
+
+    // Load initial state from URL query params if shared
+    const params = new URLSearchParams(window.location.search);
+    ids.forEach((id) => {
+      if (params.has(id) && els[id]) {
+        const val = Number(params.get(id));
+        if (Number.isFinite(val)) els[id].value = String(val);
+      }
+    });
+
+    const fmtMoney = (n) => {
+      const sign = n < 0 ? '-' : '';
+      return `${sign}$${Math.round(Math.abs(n)).toLocaleString('en-US')}`;
+    };
+
+    const recalc = () => {
+      const hoursPerWeek = Math.max(0, Number(els.hoursPerWeek.value) || 0);
+      const hourlyRate = Math.max(0, Number(els.hourlyRate.value) || 0);
+      const automationPct = Math.min(100, Math.max(0, Number(els.automationPct.value) || 0));
+      const reviewPct = Math.min(100, Math.max(0, Number(els.reviewPct.value) || 0));
+      const monthlyToolCost = Math.max(0, Number(els.monthlyToolCost.value) || 0);
+      const setupHours = Math.max(0, Number(els.setupHours.value) || 0);
+
+      document.querySelector('[data-val-hoursPerWeek]').textContent = `${hoursPerWeek} hrs/wk`;
+      document.querySelector('[data-val-hourlyRate]').textContent = `$${hourlyRate}/hr`;
+      document.querySelector('[data-val-automationPct]').textContent = `${automationPct}%`;
+      document.querySelector('[data-val-reviewPct]').textContent = `${reviewPct}%`;
+
+      const weeksPerMonth = 4.33;
+      const monthlyHours = hoursPerWeek * weeksPerMonth;
+      const currentMonthlyLabor = monthlyHours * hourlyRate;
+
+      const grossHoursOffloaded = monthlyHours * (automationPct / 100);
+      const reviewHours = grossHoursOffloaded * (reviewPct / 100);
+      const netHoursSaved = Math.max(0, grossHoursOffloaded - reviewHours);
+      const grossSavings = netHoursSaved * hourlyRate;
+      const netMonthlySavings = grossSavings - monthlyToolCost;
+
+      const setupCost = setupHours * hourlyRate;
+      const annualNet = netMonthlySavings * 12 - setupCost;
+
+      let paybackText = 'Never (negative)';
+      if (netMonthlySavings > 0) {
+        if (setupCost === 0) paybackText = 'Immediate';
+        else {
+          const days = Math.ceil((setupCost / netMonthlySavings) * 30);
+          paybackText = days <= 60 ? `~${days} days` : `~${(days / 30).toFixed(1)} months`;
+        }
+      }
+
+      document.querySelector('[data-out-netMonthly]').textContent = fmtMoney(netMonthlySavings);
+      document.querySelector('[data-out-netHours]').textContent = `${netHoursSaved.toFixed(1)} hrs`;
+      document.querySelector('[data-out-annualNet]').textContent = fmtMoney(annualNet);
+      document.querySelector('[data-out-payback]').textContent = paybackText;
+
+      document.querySelector('[data-b-current]').textContent = fmtMoney(currentMonthlyLabor);
+      document.querySelector('[data-b-gross]').textContent = `${grossHoursOffloaded.toFixed(1)} hrs/mo`;
+      document.querySelector('[data-b-review]').textContent = `-${reviewHours.toFixed(1)} hrs/mo`;
+      document.querySelector('[data-b-tools]').textContent = `-${fmtMoney(monthlyToolCost)}/mo`;
+      document.querySelector('[data-b-setup]').textContent = fmtMoney(setupCost);
+
+      const vBox = document.querySelector('[data-verdict-box]');
+      const vTitle = document.querySelector('[data-verdict-title]');
+      const vNote = document.querySelector('[data-verdict-note]');
+      vBox.classList.remove('is-good', 'is-mid', 'is-bad');
+
+      if (netMonthlySavings >= 300 && annualNet > 0) {
+        vBox.classList.add('is-good');
+        vTitle.textContent = 'Strong ROI — Worth Automating Now';
+        vNote.textContent = `Reclaims ~${netHoursSaved.toFixed(0)} hours/month even after accounting for human review and tool costs.`;
+      } else if (netMonthlySavings > 0 && annualNet > 0) {
+        vBox.classList.add('is-mid');
+        vTitle.textContent = 'Modest ROI — Keep Setup Simple';
+        vNote.textContent = 'Positive return, but stick to an off-the-shelf Ready Today prompt rather than custom engineering.';
+      } else {
+        vBox.classList.add('is-bad');
+        vTitle.textContent = 'Not Worth Automating Yet';
+        vNote.textContent = 'Tool cost, QA overhead, or setup time exceeds the labor saved. Keep it manual or pick a cheaper model.';
+      }
+    };
+
+    ids.forEach((id) => els[id]?.addEventListener('input', recalc));
+
+    document.querySelectorAll('[data-preset]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const preset = JSON.parse(btn.getAttribute('data-preset') || '{}');
+        ids.forEach((id) => {
+          if (preset[id] !== undefined && els[id]) els[id].value = String(preset[id]);
+        });
+        recalc();
+      });
+    });
+
+    const shareBtn = document.querySelector('[data-copy-share]');
+    shareBtn?.addEventListener('click', async () => {
+      const q = new URLSearchParams();
+      ids.forEach((id) => q.set(id, els[id].value));
+      const shareUrl = `${window.location.origin}${window.location.pathname}?${q.toString()}`;
+      try {
+        await navigator.clipboard.writeText(shareUrl);
+        shareBtn.textContent = 'Shareable Link Copied ✓';
+        setTimeout(() => { shareBtn.textContent = 'Copy Shareable Link'; }, 2000);
+      } catch {
+        window.history.replaceState({}, '', `?${q.toString()}`);
+      }
+    });
+
+    recalc();
+  })();
+</script>
+
+<style>
+  .calc-hero {
+    padding: 44px 0 38px;
+    border-bottom: 1px solid var(--border);
+    background: linear-gradient(180deg, #FAF8F4 0%, #F5F1E8 100%);
+  }
+  .calc-hero h1 {
+    font-family: var(--font-serif);
+    font-size: clamp(2.1rem, 4vw, 3.1rem);
+    font-weight: 500;
+    letter-spacing: -0.025em;
+    margin: 14px 0 12px;
+    line-height: 1.1;
+  }
+  .calc-lede {
+    margin: 0 0 22px;
+    max-width: 680px;
+    font-size: 16.5px;
+    line-height: 1.6;
+    color: var(--ink-2);
+  }
+  .preset-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .preset-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink-3);
+    margin-right: 4px;
+  }
+  .calc-section {
+    padding: 44px 0 0;
+  }
+  .calc-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+    gap: 28px;
+    align-items: start;
+  }
+  .calc-inputs,
+  .calc-results {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-lg);
+    padding: 28px;
+    box-shadow: var(--shadow-card);
+  }
+  .calc-inputs h2 {
+    font-family: var(--font-serif);
+    font-size: 24px;
+    font-weight: 600;
+    margin: 0 0 22px;
+  }
+  .field {
+    margin-bottom: 22px;
+  }
+  .field-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    margin-bottom: 8px;
+    font-size: 14px;
+  }
+  .field-top label {
+    font-weight: 600;
+    color: var(--ink-2);
+  }
+  .field-top strong {
+    font-size: 15px;
+    color: var(--accent);
+  }
+  .field input[type='range'] {
+    width: 100%;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+  .field-pair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    padding-top: 8px;
+    border-top: 1px solid var(--border);
+  }
+  .field-num label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink-2);
+    margin-bottom: 6px;
+  }
+  .field-num input {
+    width: 100%;
+    height: 42px;
+    padding: 0 12px;
+    border-radius: 10px;
+    border: 1px solid var(--border-strong);
+    background: var(--bg-canvas);
+    font-family: var(--font-mono);
+    font-size: 14.5px;
+  }
+
+  .verdict-banner {
+    border-radius: var(--radius-md);
+    padding: 18px 20px;
+    margin-bottom: 20px;
+    border: 1px solid var(--border);
+    background: var(--bg-subtle);
+  }
+  .verdict-banner.is-good {
+    background: var(--accent-soft);
+    border-color: rgba(22, 91, 70, 0.25);
+  }
+  .verdict-banner.is-mid {
+    background: var(--amber-soft);
+    border-color: rgba(140, 90, 18, 0.25);
+  }
+  .verdict-banner.is-bad {
+    background: var(--terracotta-soft);
+    border-color: rgba(182, 75, 40, 0.25);
+  }
+  .verdict-kicker {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--ink-3);
+    margin-bottom: 4px;
+  }
+  .verdict-banner strong {
+    display: block;
+    font-family: var(--font-serif);
+    font-size: 22px;
+    color: var(--ink);
+    margin-bottom: 4px;
+  }
+  .verdict-banner p {
+    margin: 0;
+    font-size: 13.5px;
+    color: var(--ink-2);
+  }
+
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 22px;
+  }
+  .kpi {
+    background: var(--bg-canvas);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+  }
+  .kpi.is-primary {
+    border-color: rgba(22, 91, 70, 0.30);
+    background: #F4F9F6;
+  }
+  .kpi span {
+    display: block;
+    font-size: 12px;
+    color: var(--ink-3);
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+  .kpi strong {
+    font-size: 22px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .kpi.is-primary strong {
+    color: var(--accent);
+  }
+
+  .breakdown {
+    border-top: 1px solid var(--border);
+    padding-top: 18px;
+    margin-bottom: 22px;
+  }
+  .breakdown h3 {
+    font-size: 13px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--ink-3);
+    margin: 0 0 12px;
+  }
+  .breakdown ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 13.5px;
+  }
+  .breakdown li {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    color: var(--ink-2);
+  }
+  .breakdown strong {
+    color: var(--ink);
+  }
+  .calc-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .calc-bottom {
+    margin-top: 52px;
+  }
+  @media (max-width: 900px) {
+    .calc-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+  @media (max-width: 520px) {
+    .field-pair,
+    .kpi-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

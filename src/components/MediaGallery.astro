@@ -1,0 +1,233 @@
+---
+interface MediaItem {
+  type: 'image' | 'video';
+  src: string;
+  alt: string;
+  caption?: string;
+  poster?: string;
+}
+
+interface Props {
+  items: MediaItem[];
+  slug: string;
+}
+
+const { items, slug } = Astro.props;
+---
+
+{items.length > 0 && (
+  <section class="mg-section" aria-label="Screenshots and Walkthrough Media">
+    <div class="mg-head">
+      <span class="mg-kicker">Visual Proof & Walkthrough</span>
+      <h2>Screenshots & Demo Clips</h2>
+    </div>
+
+    <div class={`mg-grid ${items.length === 1 ? 'is-single' : ''}`}>
+      {items.map((item) => (
+        <figure class="mg-item">
+          {item.type === 'video' ? (
+            <video
+              src={item.src}
+              poster={item.poster}
+              controls
+              muted
+              loop
+              playsinline
+              preload="metadata"
+              class="mg-media"
+            />
+          ) : (
+            <button
+              type="button"
+              class="mg-zoom-btn"
+              data-lightbox-src={item.src}
+              data-lightbox-alt={item.alt}
+              aria-label={`Zoom screenshot: ${item.alt}`}
+            >
+              <img src={item.src} alt={item.alt} loading="lazy" class="mg-media" />
+              <span class="mg-zoom-tag">Click to enlarge ↗</span>
+            </button>
+          )}
+          {item.caption && <figcaption class="mg-caption">{item.caption}</figcaption>}
+        </figure>
+      ))}
+    </div>
+
+    <div class="mg-lightbox" data-lightbox-modal hidden role="dialog" aria-modal="true" aria-label="Enlarged screenshot">
+      <button type="button" class="mg-lb-close" data-lightbox-close aria-label="Close">✕</button>
+      <img src="" alt="" data-lightbox-img />
+    </div>
+  </section>
+)}
+
+<div class="mg-share-strip">
+  <span>Want to share this workflow visually on X, LinkedIn, or Slack?</span>
+  <a href={`/og/${slug}.svg`} target="_blank" rel="noopener" class="btn btn-secondary mg-card-btn">
+    Open Editorial Share Card ↗
+  </a>
+</div>
+
+<script is:inline>
+  (() => {
+    const modal = document.querySelector('[data-lightbox-modal]');
+    const imgEl = document.querySelector('[data-lightbox-img]');
+    if (!modal || !imgEl) return;
+
+    const closeBtn = modal.querySelector('[data-lightbox-close]');
+    document.querySelectorAll('[data-lightbox-src]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        imgEl.setAttribute('src', btn.getAttribute('data-lightbox-src') || '');
+        imgEl.setAttribute('alt', btn.getAttribute('data-lightbox-alt') || '');
+        modal.hidden = false;
+        document.body.style.overflow = 'hidden';
+        closeBtn?.focus();
+      });
+    });
+
+    const close = () => {
+      modal.hidden = true;
+      document.body.style.overflow = '';
+    };
+    closeBtn?.addEventListener('click', close);
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) close();
+    });
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !modal.hidden) {
+        e.preventDefault();
+        close();
+      }
+    });
+  })();
+</script>
+
+<style>
+  .mg-section {
+    margin: 28px 0;
+  }
+  .mg-head {
+    margin-bottom: 16px;
+  }
+  .mg-kicker {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--accent);
+    margin-bottom: 4px;
+  }
+  .mg-head h2 {
+    font-family: var(--font-serif);
+    font-size: 24px;
+    font-weight: 600;
+    margin: 0;
+  }
+  .mg-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+  }
+  .mg-grid.is-single {
+    grid-template-columns: 1fr;
+  }
+  .mg-item {
+    margin: 0;
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    box-shadow: var(--shadow-sm);
+  }
+  .mg-zoom-btn {
+    position: relative;
+    display: block;
+    width: 100%;
+    border: 0;
+    padding: 0;
+    background: transparent;
+    cursor: zoom-in;
+  }
+  .mg-media {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+  .mg-zoom-tag {
+    position: absolute;
+    right: 12px;
+    bottom: 12px;
+    font-size: 11.5px;
+    font-weight: 600;
+    background: rgba(22, 22, 20, 0.78);
+    color: #fff;
+    padding: 4px 10px;
+    border-radius: 999px;
+    opacity: 0;
+    transition: opacity 0.15s ease;
+  }
+  .mg-zoom-btn:hover .mg-zoom-tag {
+    opacity: 1;
+  }
+  .mg-caption {
+    padding: 12px 14px;
+    font-size: 13px;
+    color: var(--ink-3);
+    border-top: 1px solid var(--border);
+  }
+  .mg-share-strip {
+    margin-top: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 14px 18px;
+    font-size: 13.5px;
+    color: var(--ink-2);
+  }
+  .mg-card-btn {
+    padding: 8px 14px;
+    font-size: 13px;
+  }
+  .mg-lightbox {
+    position: fixed;
+    inset: 0;
+    z-index: 220;
+    background: rgba(22, 22, 20, 0.88);
+    display: grid;
+    place-items: center;
+    padding: 32px;
+  }
+  .mg-lightbox[hidden] {
+    display: none;
+  }
+  .mg-lightbox img {
+    max-width: min(1160px, 94vw);
+    max-height: 88vh;
+    border-radius: 12px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+  }
+  .mg-lb-close {
+    position: fixed;
+    top: 20px;
+    right: 24px;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    background: rgba(22, 22, 20, 0.7);
+    color: #fff;
+    font-size: 16px;
+    cursor: pointer;
+  }
+  @media (max-width: 720px) {
+    .mg-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

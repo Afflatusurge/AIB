@@ -1,0 +1,208 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { DEPARTMENTS } from '../data/departments';
+---
+
+<BaseLayout
+  title="Submit a Real AI Business Workflow — AIandBusiness"
+  description="Share a verified AI workflow you actually run in your business. Free, non-commercial, and credited directly to your source."
+>
+  <section class="sub-page">
+    <div class="container-narrow">
+      <span class="badge badge-emerald">Community Library · Free Submission</span>
+      <h1>Submit a Real Business Workflow</h1>
+      <p class="sub-lede">
+        Built an AI workflow that genuinely saves hours or improves quality for your solo business or small team? Share it below. We review every entry for factual accuracy, real caveats, and non-promotional usefulness.
+      </p>
+
+      <form class="sub-form" data-submit-form>
+        <div class="f-group">
+          <label for="sub-title">Workflow Title *</label>
+          <input id="sub-title" name="title" type="text" required minlength="10" maxlength="120" placeholder="e.g., Parse supplier PDF invoices into Xero CSVs with Mistral OCR" />
+        </div>
+
+        <div class="f-row">
+          <div class="f-group">
+            <label for="sub-dept">Department *</label>
+            <select id="sub-dept" name="department" required>
+              {DEPARTMENTS.map((d) => (
+                <option value={d.id}>{d.name}</option>
+              ))}
+            </select>
+          </div>
+          <div class="f-group">
+            <label for="sub-tools">AI Tools Used *</label>
+            <input id="sub-tools" name="tools" type="text" required placeholder="e.g., Claude, Cursor, Perplexity" />
+          </div>
+        </div>
+
+        <div class="f-group">
+          <label for="sub-summary">Before → Now Summary &amp; Real Caveats *</label>
+          <textarea
+            id="sub-summary"
+            name="summary"
+            rows="6"
+            required
+            minlength="40"
+            placeholder="Describe: (1) how you did this manually before, (2) how the AI setup works now, (3) realistic time/cost impact, and (4) what still needs human review."
+          ></textarea>
+        </div>
+
+        <div class="f-row">
+          <div class="f-group">
+            <label for="sub-source">Public Source / Write-up URL (optional)</label>
+            <input id="sub-source" name="sourceUrl" type="url" placeholder="https://..." />
+          </div>
+          <div class="f-group">
+            <label for="sub-email">Your Email (optional, for follow-up questions only)</label>
+            <input id="sub-email" name="submitterEmail" type="email" placeholder="you@domain.com" />
+          </div>
+        </div>
+
+        <div class="f-actions">
+          <button type="submit" class="btn btn-accent" data-sub-btn>Submit Workflow for Review</button>
+          <p class="sub-status" data-sub-status aria-live="polite"></p>
+        </div>
+      </form>
+    </div>
+  </section>
+</BaseLayout>
+
+<script is:inline>
+  (() => {
+    const form = document.querySelector('[data-submit-form]');
+    if (!form) return;
+    const btn = form.querySelector('[data-sub-btn]');
+    const statusEl = form.querySelector('[data-sub-status]');
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fd = new FormData(form);
+      const payload = {
+        title: String(fd.get('title') || '').trim(),
+        department: String(fd.get('department') || '').trim(),
+        tools: String(fd.get('tools') || '')
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean),
+        summary: String(fd.get('summary') || '').trim(),
+        sourceUrl: String(fd.get('sourceUrl') || '').trim() || undefined,
+        submitterEmail: String(fd.get('submitterEmail') || '').trim() || undefined,
+      };
+
+      btn.disabled = true;
+      btn.textContent = 'Submitting...';
+      statusEl.textContent = '';
+      statusEl.className = 'sub-status';
+
+      try {
+        const res = await fetch('/api/submit', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (res.ok && data.ok) {
+          statusEl.textContent = data.message || 'Thank you! Your workflow has been queued for editorial review.';
+          statusEl.classList.add('is-ok');
+          form.reset();
+        } else {
+          throw new Error(data.error || 'Could not submit right now.');
+        }
+      } catch (err) {
+        statusEl.textContent = err?.message || 'Submission failed. Please try again.';
+        statusEl.classList.add('is-err');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Submit Workflow for Review';
+      }
+    });
+  })();
+</script>
+
+<style>
+  .sub-page {
+    padding: 48px 0 24px;
+  }
+  .sub-page h1 {
+    font-family: var(--font-serif);
+    font-size: clamp(2rem, 4vw, 3rem);
+    font-weight: 500;
+    letter-spacing: -0.025em;
+    margin: 14px 0 12px;
+  }
+  .sub-lede {
+    margin: 0 0 30px;
+    font-size: 16.5px;
+    line-height: 1.6;
+    color: var(--ink-2);
+  }
+  .sub-form {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-lg);
+    padding: 28px;
+    box-shadow: var(--shadow-card);
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .f-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .f-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .f-group label {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .f-group input,
+  .f-group select,
+  .f-group textarea {
+    border: 1px solid var(--border-strong);
+    border-radius: 10px;
+    background: var(--bg-canvas);
+    padding: 11px 14px;
+    font-size: 14.5px;
+    color: var(--ink);
+  }
+  .f-group input:focus,
+  .f-group select:focus,
+  .f-group textarea:focus {
+    outline: none;
+    border-color: var(--accent);
+    background: var(--bg-surface);
+  }
+  .f-actions {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+    padding-top: 6px;
+  }
+  .sub-status {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .sub-status.is-ok {
+    color: var(--accent);
+  }
+  .sub-status.is-err {
+    color: var(--terracotta);
+  }
+  @media (max-width: 640px) {
+    .f-row {
+      grid-template-columns: 1fr;
+    }
+    .sub-form {
+      padding: 20px;
+    }
+  }
+</style>

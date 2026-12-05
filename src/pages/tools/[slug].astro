@@ -1,0 +1,414 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import UseCaseCard from '../../components/UseCaseCard.astro';
+import NewsletterForm from '../../components/NewsletterForm.astro';
+import { TOOLS, TOOL_CATEGORIES, TOOL_MAP, type ToolProfile } from '../../data/tools';
+import { getAllUseCases } from '../../lib/use-cases';
+
+export async function getStaticPaths() {
+  return TOOLS.map((tool) => ({
+    params: { slug: tool.slug },
+    props: { tool },
+  }));
+}
+
+interface Props {
+  tool: ToolProfile;
+}
+
+const { tool } = Astro.props;
+const allCases = await getAllUseCases();
+const toolCases = allCases.filter((u) => u.data.tools.includes(tool.slug));
+const category = TOOL_CATEGORIES.find((c) => c.id === tool.category);
+const peerTools = tool.alternatives.map((slug) => TOOL_MAP[slug]).filter(Boolean);
+
+const siteBase = 'https://aiandbusiness.com';
+const pageUrl = `${siteBase}/tools/${tool.slug}/`;
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'SoftwareApplication',
+    name: tool.name,
+    applicationCategory: 'BusinessApplication',
+    description: tool.blurb,
+    url: tool.homepage,
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Tools Radar', item: `${siteBase}/tools/` },
+      { '@type': 'ListItem', position: 2, name: tool.name, item: pageUrl },
+    ],
+  },
+];
+---
+
+<BaseLayout
+  title={`${tool.name} — Business Workflows, Pricing & Release Radar | AIandBusiness`}
+  description={`${tool.blurb} Explore verified business use cases, official release updates, and independent alternatives for ${tool.name}.`}
+  ogImage={`/og/tool-${tool.slug}.svg`}
+  jsonLd={jsonLd}
+>
+  <header class="tp-hero">
+    <div class="container">
+      <nav class="crumb" aria-label="Breadcrumb">
+        <a href="/">Home</a>
+        <span>/</span>
+        <a href="/tools/">Tools Radar</a>
+        <span>/</span>
+        <span>{tool.name}</span>
+      </nav>
+
+      <div class="tp-head-grid">
+        <div>
+          {category && <span class="badge badge-emerald">{category.label}</span>}
+          <h1>{tool.name}</h1>
+          <p class="tp-blurb">{tool.blurb}</p>
+          <div class="tp-products">
+            {tool.products.map((p) => (
+              <span class="tp-prod-pill mono">{p}</span>
+            ))}
+          </div>
+          <div class="tp-links">
+            <a href={tool.homepage} target="_blank" rel="noopener noreferrer" class="btn btn-primary">
+              Official Website ↗
+            </a>
+            <a href={tool.changelogUrl} target="_blank" rel="noopener noreferrer" class="btn btn-secondary">
+              Official Changelog / News ↗
+            </a>
+          </div>
+          <p class="tp-disclosure">Direct non-affiliate links only. AIandBusiness receives zero referral commissions.</p>
+        </div>
+
+        <aside class="tp-summary-card">
+          <div class="tp-row">
+            <span>Best business fit</span>
+            <p>{tool.bestFor}</p>
+          </div>
+          <div class="tp-row">
+            <span>Pricing structure</span>
+            <p>{tool.pricingModel}</p>
+          </div>
+          <div class="tp-row">
+            <span>Verified workflows here</span>
+            <p class="mono">{toolCases.length} documented business workflow{toolCases.length === 1 ? '' : 's'}</p>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </header>
+
+  <section class="tp-body">
+    <div class="container tp-stack">
+      <!-- Real Business Use Cases -->
+      <section>
+        <div class="sec-head">
+          <div>
+            <span class="sec-kicker">Verified Applications</span>
+            <h2>Business Workflows Built With {tool.name.split(' (')[0]}</h2>
+          </div>
+          <a href="/submit/" class="sec-more">Submit a workflow using {tool.name.split(' (')[0]} →</a>
+        </div>
+
+        {toolCases.length > 0 ? (
+          <div class="tp-cases-grid">
+            {toolCases.map((entry) => (
+              <UseCaseCard entry={entry} />
+            ))}
+          </div>
+        ) : (
+          <div class="tp-empty">
+            <p>We track {tool.name}'s official channel and are actively verifying practitioner business workflows using it.</p>
+            <a href="/submit/" class="btn btn-secondary">Share your real workflow with {tool.name.split(' (')[0]} →</a>
+          </div>
+        )}
+      </section>
+
+      <!-- Official Release Updates -->
+      <section class="tp-updates">
+        <span class="sec-kicker">Release Radar</span>
+        <h2>Tracked Official Highlights</h2>
+        {tool.recentUpdates.length > 0 ? (
+          <ul class="tp-update-list">
+            {tool.recentUpdates.map((u) => (
+              <li>
+                <span class="mono tp-u-date">{u.date}</span>
+                <div>
+                  <a href={u.url} target="_blank" rel="noopener noreferrer"><strong>{u.title} ↗</strong></a>
+                  <p>{u.summary}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p class="tp-muted">
+            Monitoring official channel at{' '}
+            <a href={tool.changelogUrl} target="_blank" rel="noopener noreferrer">{tool.changelogUrl} ↗</a>.
+            Major pricing or capability shifts affecting small teams appear here when verified.
+          </p>
+        )}
+      </section>
+
+      <!-- Peer Alternatives -->
+      {peerTools.length > 0 && (
+        <section>
+          <span class="sec-kicker">Independent Comparison</span>
+          <h2>Common Alternatives in This Category</h2>
+          <div class="tp-alt-grid">
+            {peerTools.map((alt) => (
+              <a href={`/tools/${alt.slug}/`} class="tp-alt-card">
+                <strong>{alt.name}</strong>
+                <p>{alt.blurb}</p>
+                <span>View profile →</span>
+              </a>
+            ))}
+          </div>
+        </section>
+      )}
+
+      <NewsletterForm sourcePage={`/tools/${tool.slug}/`} />
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .tp-hero {
+    padding: 40px 0 42px;
+    border-bottom: 1px solid var(--border);
+    background: linear-gradient(180deg, #FAF8F4 0%, #F5F1E8 100%);
+  }
+  .crumb {
+    display: flex;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--ink-3);
+    margin-bottom: 18px;
+  }
+  .crumb a:hover {
+    color: var(--accent);
+  }
+  .tp-head-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.9fr);
+    gap: 36px;
+    align-items: start;
+  }
+  .tp-hero h1 {
+    font-family: var(--font-serif);
+    font-size: clamp(2.1rem, 4vw, 3.1rem);
+    font-weight: 500;
+    letter-spacing: -0.025em;
+    margin: 12px 0;
+    line-height: 1.1;
+  }
+  .tp-blurb {
+    margin: 0 0 16px;
+    font-size: 17px;
+    line-height: 1.6;
+    color: var(--ink-2);
+  }
+  .tp-products {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 20px;
+  }
+  .tp-prod-pill {
+    font-size: 12px;
+    padding: 4px 10px;
+    border-radius: 6px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    color: var(--ink-2);
+  }
+  .tp-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .tp-disclosure {
+    margin: 12px 0 0;
+    font-size: 12px;
+    color: var(--ink-3);
+  }
+  .tp-summary-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-lg);
+    padding: 22px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    box-shadow: var(--shadow-sm);
+  }
+  .tp-row span {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--accent);
+    margin-bottom: 4px;
+  }
+  .tp-row p {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.55;
+    color: var(--ink-2);
+  }
+
+  .tp-body {
+    padding: 44px 0 0;
+  }
+  .tp-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 48px;
+  }
+  .sec-kicker {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--accent);
+    margin-bottom: 5px;
+  }
+  .sec-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+  }
+  .sec-head h2,
+  .tp-body h2 {
+    font-family: var(--font-serif);
+    font-size: 27px;
+    font-weight: 600;
+    margin: 0 0 16px;
+  }
+  .sec-head h2 {
+    margin: 0;
+  }
+  .sec-more {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--accent);
+  }
+  .tp-cases-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px;
+  }
+  .tp-empty {
+    background: var(--bg-surface);
+    border: 1px dashed var(--border-strong);
+    border-radius: var(--radius-md);
+    padding: 28px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .tp-empty p {
+    margin: 0;
+    color: var(--ink-2);
+  }
+  .tp-updates {
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 26px;
+  }
+  .tp-update-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-top: 1px solid var(--border);
+  }
+  .tp-update-list li {
+    display: grid;
+    grid-template-columns: 100px 1fr;
+    gap: 16px;
+    padding: 16px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .tp-u-date {
+    font-size: 12.5px;
+    color: var(--ink-3);
+  }
+  .tp-update-list strong {
+    display: block;
+    font-size: 15.5px;
+    color: var(--ink);
+    margin-bottom: 4px;
+  }
+  .tp-update-list a:hover strong {
+    color: var(--accent);
+  }
+  .tp-update-list p {
+    margin: 0;
+    font-size: 14px;
+    color: var(--ink-2);
+  }
+  .tp-muted {
+    margin: 0;
+    font-size: 14.5px;
+    color: var(--ink-2);
+  }
+  .tp-muted a {
+    color: var(--accent);
+    text-decoration: underline;
+  }
+  .tp-alt-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .tp-alt-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 18px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .tp-alt-card:hover {
+    border-color: var(--accent);
+  }
+  .tp-alt-card strong {
+    font-family: var(--font-serif);
+    font-size: 19px;
+    color: var(--ink);
+  }
+  .tp-alt-card p {
+    margin: 0;
+    font-size: 13.5px;
+    line-height: 1.5;
+    color: var(--ink-2);
+    flex: 1;
+  }
+  .tp-alt-card span {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--accent);
+  }
+  @media (max-width: 960px) {
+    .tp-head-grid,
+    .tp-cases-grid,
+    .tp-alt-grid {
+      grid-template-columns: 1fr;
+    }
+    .tp-update-list li {
+      grid-template-columns: 1fr;
+      gap: 4px;
+    }
+  }
+</style>

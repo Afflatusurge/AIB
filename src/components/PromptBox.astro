@@ -1,0 +1,129 @@
+---
+interface Props {
+  title: string;
+  template: string;
+}
+
+const { title, template } = Astro.props;
+
+const escapeHtml = (str: string) =>
+  str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+// Highlight [bracketed placeholders] for visual scannability
+const highlightedHtml = escapeHtml(template.trim()).replace(
+  /\[([^\[\]\n]{2,90})\]/g,
+  '<mark class="pb-var">[$1]</mark>'
+);
+---
+
+<section class="pb-shell" aria-label="Copyable Prompt and Workflow Template">
+  <div class="pb-head">
+    <div>
+      <span class="pb-kicker">Try It Yourself · Replace Highlighted Brackets</span>
+      <h3>{title}</h3>
+    </div>
+    <button type="button" class="pb-copy-btn" data-copy-prompt data-raw={template.trim()}>
+      <span data-copy-text>Copy Prompt</span>
+    </button>
+  </div>
+  <pre class="pb-pre"><code set:html={highlightedHtml} /></pre>
+</section>
+
+<script is:inline>
+  (() => {
+    document.querySelectorAll('[data-copy-prompt]').forEach((btn) => {
+      if (btn.dataset.bound === '1') return;
+      btn.dataset.bound = '1';
+      btn.addEventListener('click', async () => {
+        const raw = btn.getAttribute('data-raw') || '';
+        const label = btn.querySelector('[data-copy-text]');
+        try {
+          await navigator.clipboard.writeText(raw);
+          if (label) label.textContent = 'Copied ✓';
+          btn.classList.add('is-copied');
+          setTimeout(() => {
+            if (label) label.textContent = 'Copy Prompt';
+            btn.classList.remove('is-copied');
+          }, 2000);
+        } catch {
+          if (label) label.textContent = 'Copy failed';
+        }
+      });
+    });
+  })();
+</script>
+
+<style>
+  .pb-shell {
+    background: var(--bg-dark);
+    color: #F4F1EA;
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    box-shadow: var(--shadow-card);
+  }
+  .pb-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    padding: 18px 22px;
+    background: var(--bg-dark-2);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  .pb-kicker {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: #8FD4B8;
+    margin-bottom: 4px;
+  }
+  .pb-head h3 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+    color: #FFFFFF;
+  }
+  .pb-copy-btn {
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 8px 15px;
+    border-radius: var(--radius-pill);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    background: rgba(255, 255, 255, 0.08);
+    color: #FFFFFF;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .pb-copy-btn:hover {
+    background: #FFFFFF;
+    color: var(--bg-dark);
+  }
+  .pb-copy-btn.is-copied {
+    background: #1B7A5C;
+    border-color: #1B7A5C;
+    color: #FFFFFF;
+  }
+  .pb-pre {
+    margin: 0;
+    padding: 22px;
+    overflow-x: auto;
+    font-family: var(--font-mono);
+    font-size: 13.5px;
+    line-height: 1.7;
+    white-space: pre-wrap;
+    word-break: break-word;
+    color: #E7E3D8;
+  }
+  :global(.pb-var) {
+    background: rgba(244, 185, 86, 0.18);
+    color: #F7CA74;
+    border: 1px solid rgba(247, 202, 116, 0.30);
+    border-radius: 4px;
+    padding: 0 4px;
+  }
+</style>

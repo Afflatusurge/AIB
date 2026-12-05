@@ -1,47 +1,730 @@
 ---
-import SiteIcons from '../components/SiteIcons.astro';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import UseCaseCard from '../components/UseCaseCard.astro';
+import NewsletterForm from '../components/NewsletterForm.astro';
+import { DEPARTMENTS } from '../data/departments';
+import { JOB_HUBS } from '../data/jobs';
+import { TOOLS, TOOL_MAP } from '../data/tools';
+import { getAllUseCases } from '../lib/use-cases';
 
-const fallbackPath = '/en/';
+const useCases = await getAllUseCases();
+
+const deptCounts = Object.fromEntries(
+  DEPARTMENTS.map((d) => [d.id, useCases.filter((u) => u.data.department === d.id).length])
+);
+
+// Tools referenced in at least one use case for quick filter dropdown
+const usedToolSlugs = [...new Set(useCases.flatMap((u) => u.data.tools))].filter((slug) => TOOL_MAP[slug]);
+const recentToolUpdates = TOOLS.flatMap((tool) =>
+  tool.recentUpdates.map((u) => ({ ...u, toolSlug: tool.slug, toolName: tool.name.split(' (')[0] }))
+)
+  .sort((a, b) => b.date.localeCompare(a.date))
+  .slice(0, 5);
+
+const homeJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'WebSite',
+  name: 'AIandBusiness',
+  url: 'https://aiandbusiness.com/',
+  description:
+    'An independent, free library of verified AI business workflows, official tool release tracking, and practical calculators for solo founders and lean teams.',
+  potentialAction: {
+    '@type': 'SearchAction',
+    target: 'https://aiandbusiness.com/?q={search_term_string}',
+    'query-input': 'required name=search_term_string',
+  },
+};
 ---
 
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>AIandBusiness</title>
-    <SiteIcons />
-    <meta http-equiv="refresh" content={`0;url=${fallbackPath}`} />
-    <script is:inline define:vars={{ fallbackPath }}>
-      (() => {
-        const detectLocale = () => {
-          const locales = Array.from(navigator.languages || []).concat(navigator.language || []);
-          for (const locale of locales) {
-            const normalized = String(locale || '').toLowerCase();
-            if (normalized.startsWith('ja')) return 'ja';
-            if (normalized.startsWith('zh')) return 'zh';
-            if (normalized.startsWith('en')) return 'en';
-          }
-          return 'en';
-        };
+<BaseLayout
+  title="AIandBusiness — Verified AI Business Workflows & Tool Radar"
+  description="Real ways solo founders and lean teams use AI across marketing, sales, support, operations, finance, and engineering—with Before/Now workflows, real caveats, and copy-ready prompts. 100% free, zero ads."
+  ogImage="/og/home.svg"
+  jsonLd={homeJsonLd}
+>
+  <!-- Editorial Hero -->
+  <section class="hero">
+    <div class="container hero-grid">
+      <div class="hero-copy">
+        <div class="trust-pill">
+          <span class="trust-dot" aria-hidden="true"></span>
+          100% Free · No Ads · No Affiliate Links · Verified Sources
+        </div>
+        <h1>
+          Real ways businesses use AI—with the <em>workflows, costs, and caveats</em> attached.
+        </h1>
+        <p class="hero-sub">
+          An independent open library for solo founders and lean teams. Every entry documents what changed from manual to AI, links to its primary source, names real failure modes, and ends with a copy-ready prompt.
+        </p>
 
-        const locale = detectLocale();
-        const target = `/${locale}/`;
-        window.location.replace(target || fallbackPath);
-      })();
-    </script>
-    <style>
-      html, body {
-        margin: 0;
-        min-height: 100%;
-        background: #f6f0e6;
-        font-family: system-ui, sans-serif;
+        <div class="hero-stats">
+          <div class="h-stat">
+            <strong class="mono">{useCases.length}</strong>
+            <span>Verified workflows</span>
+          </div>
+          <div class="h-stat">
+            <strong class="mono">{TOOLS.length}</strong>
+            <span>AI tools tracked</span>
+          </div>
+          <div class="h-stat">
+            <strong class="mono">{DEPARTMENTS.length}</strong>
+            <span>Business functions</span>
+          </div>
+        </div>
+      </div>
+
+      <aside class="hero-panel">
+        <span class="panel-kicker">Free Sunday Digest</span>
+        <h2>Get 3–5 new verified workflows every week.</h2>
+        <p>Curated from official engineering blogs, Hacker News, and real practitioner setups. Zero sponsors, zero hype.</p>
+        <NewsletterForm sourcePage="/" compact={true} id="hero-digest" />
+        <div class="panel-actions">
+          <button type="button" class="panel-link" data-open-search>Search library (⌘K) →</button>
+          <a href="/calculator/" class="panel-link">Estimate AI ROI →</a>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- Interactive Directory & Filter Section -->
+  <section class="directory-section" id="directory">
+    <div class="container">
+      <div class="dir-head">
+        <div>
+          <span class="sec-kicker">Browse the Library</span>
+          <h2>Verified Business Use Cases</h2>
+        </div>
+        <div class="dir-controls">
+          <label class="select-wrap">
+            <span class="select-label">Tool</span>
+            <select data-filter-tool aria-label="Filter by AI tool">
+              <option value="*">All tools ({usedToolSlugs.length})</option>
+              {usedToolSlugs.map((slug) => (
+                <option value={slug}>{TOOL_MAP[slug].name}</option>
+              ))}
+            </select>
+          </label>
+          <label class="select-wrap">
+            <span class="select-label">Readiness</span>
+            <select data-filter-readiness aria-label="Filter by readiness">
+              <option value="*">All levels</option>
+              <option value="ready_today">Ready Today</option>
+              <option value="needs_setup">Needs Setup</option>
+              <option value="experimental">Experimental</option>
+            </select>
+          </label>
+        </div>
+      </div>
+
+      <div class="dept-bar" role="tablist" aria-label="Filter by business department">
+        <button type="button" class="chip is-active" data-filter-dept="*">
+          All Departments <span class="chip-count">{useCases.length}</span>
+        </button>
+        {DEPARTMENTS.map((dept) => (
+          <button type="button" class="chip" data-filter-dept={dept.id}>
+            {dept.shortName} <span class="chip-count">{deptCounts[dept.id] || 0}</span>
+          </button>
+        ))}
+      </div>
+
+      <div class="dir-meta">
+        <span data-result-count>Showing {useCases.length} verified workflows</span>
+        <button type="button" class="reset-btn" data-reset-filters hidden>Reset filters</button>
+      </div>
+
+      <div class="card-grid" data-cards-grid>
+        {useCases.map((entry) => (
+          <UseCaseCard entry={entry} />
+        ))}
+      </div>
+
+      <div class="empty-box" data-empty-state hidden>
+        <p>No workflows match that exact filter combination yet.</p>
+        <button type="button" class="btn btn-secondary" data-reset-filters>Show all {useCases.length} workflows</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- High-Intent Commercial Problem Hubs -->
+  <section class="jobs-section">
+    <div class="container">
+      <div class="sec-head">
+        <div>
+          <span class="sec-kicker">Browse by Business Problem</span>
+          <h2>Common Jobs Teams Automate First</h2>
+        </div>
+        <a href="/calculator/" class="sec-more">Calculate your ROI →</a>
+      </div>
+      <div class="jobs-grid">
+        {JOB_HUBS.map((job) => {
+          const count = useCases.filter((u) => u.data.jobSlug === job.slug).length;
+          return (
+            <a href={`/jobs/${job.slug}/`} class="job-card">
+              <div class="job-top">
+                <span class="job-count mono">{count} workflows</span>
+                <span class="job-arrow">→</span>
+              </div>
+              <h3>{job.question}</h3>
+              <p>{job.description}</p>
+            </a>
+          );
+        })}
+      </div>
+    </div>
+  </section>
+
+  <!-- Tools Radar & Calculator Split -->
+  <section class="radar-section">
+    <div class="container radar-grid">
+      <div class="radar-box">
+        <div class="sec-head">
+          <div>
+            <span class="sec-kicker">Tools Radar · {TOOLS.length} Tracked</span>
+            <h2>Official AI Tool Release Watch</h2>
+          </div>
+          <a href="/tools/" class="sec-more">All {TOOLS.length} tools →</a>
+        </div>
+        <p class="radar-desc">
+          Each tool gets an independent business profile combining official release changes, pricing structure, peer alternatives, and every workflow in our library built with it.
+        </p>
+
+        <ul class="updates-list">
+          {recentToolUpdates.map((item) => (
+            <li>
+              <span class="upd-date mono">{item.date}</span>
+              <a href={`/tools/${item.toolSlug}/`} class="upd-tool">{item.toolName}</a>
+              <a href={`/tools/${item.toolSlug}/`} class="upd-title">{item.title}</a>
+            </li>
+          ))}
+        </ul>
+
+        <div class="tool-pills">
+          {TOOLS.slice(0, 14).map((t) => (
+            <a href={`/tools/${t.slug}/`} class="tool-pill">{t.name.split(' (')[0]}</a>
+          ))}
+          <a href="/tools/" class="tool-pill is-more">+{TOOLS.length - 14} more →</a>
+        </div>
+      </div>
+
+      <aside class="calc-callout">
+        <span class="sec-kicker">Free Interactive Utility</span>
+        <h2>Is automating a workflow actually worth the cost?</h2>
+        <p>
+          Plug in your weekly manual hours, team hourly rate, and estimated AI subscription or API spend to calculate net monthly savings, payback period, and annual ROI—with a shareable link for your team.
+        </p>
+        <ul class="calc-bullets">
+          <li>Zero login or email required</li>
+          <li>Accounts for human review time (no fake 100% automation assumptions)</li>
+          <li>Shareable URL parameters for team discussions</li>
+        </ul>
+        <a href="/calculator/" class="btn btn-primary">Open ROI Calculator →</a>
+      </aside>
+    </div>
+  </section>
+
+  <!-- Bottom Weekly Digest Banner -->
+  <section class="digest-section">
+    <div class="container">
+      <NewsletterForm sourcePage="/#bottom" id="digest-signup" />
+    </div>
+  </section>
+</BaseLayout>
+
+<script is:inline>
+  (() => {
+    const deptBtns = Array.from(document.querySelectorAll('[data-filter-dept]'));
+    const toolSelect = document.querySelector('[data-filter-tool]');
+    const readySelect = document.querySelector('[data-filter-readiness]');
+    const cards = Array.from(document.querySelectorAll('[data-card]'));
+    const countEl = document.querySelector('[data-result-count]');
+    const emptyEl = document.querySelector('[data-empty-state]');
+    const resetBtns = Array.from(document.querySelectorAll('[data-reset-filters]'));
+
+    const state = { dept: '*', tool: '*', readiness: '*' };
+
+    const applyFilters = () => {
+      let visible = 0;
+      cards.forEach((card) => {
+        const cDept = card.getAttribute('data-department') || '';
+        const cReady = card.getAttribute('data-readiness') || '';
+        const cTools = (card.getAttribute('data-tools') || '').split(',');
+
+        const okDept = state.dept === '*' || cDept === state.dept;
+        const okReady = state.readiness === '*' || cReady === state.readiness;
+        const okTool = state.tool === '*' || cTools.includes(state.tool);
+
+        const show = okDept && okReady && okTool;
+        card.style.display = show ? '' : 'none';
+        if (show) visible++;
+      });
+
+      const hasActive = state.dept !== '*' || state.tool !== '*' || state.readiness !== '*';
+      if (countEl) {
+        countEl.textContent = `Showing ${visible} verified workflow${visible === 1 ? '' : 's'}`;
       }
-    </style>
-  </head>
-  <body>
-    <noscript>
-      <p><a href={fallbackPath}>Continue to AIandBusiness</a></p>
-    </noscript>
-  </body>
-</html>
+      if (emptyEl) emptyEl.hidden = visible > 0;
+      resetBtns.forEach((btn) => {
+        if (btn.closest('.dir-meta')) btn.hidden = !hasActive;
+      });
+    };
+
+    deptBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.dept = btn.getAttribute('data-filter-dept') || '*';
+        deptBtns.forEach((b) => b.classList.toggle('is-active', b === btn));
+        applyFilters();
+      });
+    });
+
+    toolSelect?.addEventListener('change', () => {
+      state.tool = toolSelect.value || '*';
+      applyFilters();
+    });
+
+    readySelect?.addEventListener('change', () => {
+      state.readiness = readySelect.value || '*';
+      applyFilters();
+    });
+
+    resetBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.dept = '*';
+        state.tool = '*';
+        state.readiness = '*';
+        deptBtns.forEach((b) => b.classList.toggle('is-active', b.getAttribute('data-filter-dept') === '*'));
+        if (toolSelect) toolSelect.value = '*';
+        if (readySelect) readySelect.value = '*';
+        applyFilters();
+      });
+    });
+  })();
+</script>
+
+<style>
+  .hero {
+    padding: 52px 0 48px;
+    border-bottom: 1px solid var(--border);
+    background: linear-gradient(180deg, #FAF8F4 0%, #F5F1E8 100%);
+  }
+  .hero-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.9fr);
+    gap: 44px;
+    align-items: center;
+  }
+  .trust-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--accent);
+    background: var(--accent-soft);
+    border: 1px solid rgba(22, 91, 70, 0.20);
+    border-radius: var(--radius-pill);
+    padding: 6px 14px;
+    margin-bottom: 20px;
+  }
+  .trust-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+  .hero h1 {
+    font-family: var(--font-serif);
+    font-size: clamp(2.2rem, 4.4vw, 3.45rem);
+    font-weight: 500;
+    line-height: 1.09;
+    letter-spacing: -0.025em;
+    margin: 0 0 18px;
+    color: var(--ink);
+  }
+  .hero h1 em {
+    font-style: italic;
+    color: var(--accent);
+  }
+  .hero-sub {
+    margin: 0;
+    font-size: 16.5px;
+    line-height: 1.65;
+    color: var(--ink-2);
+    max-width: 600px;
+  }
+  .hero-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 28px;
+    margin-top: 28px;
+    padding-top: 22px;
+    border-top: 1px solid var(--border);
+  }
+  .h-stat {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+  .h-stat strong {
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .h-stat span {
+    font-size: 13.5px;
+    color: var(--ink-3);
+  }
+  .hero-panel {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-lg);
+    padding: 26px;
+    box-shadow: var(--shadow-card);
+  }
+  .panel-kicker {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--accent);
+    margin-bottom: 8px;
+  }
+  .hero-panel h2 {
+    font-family: var(--font-serif);
+    font-size: 24px;
+    font-weight: 600;
+    line-height: 1.22;
+    letter-spacing: -0.015em;
+    margin: 0 0 8px;
+  }
+  .hero-panel p {
+    margin: 0 0 18px;
+    font-size: 14px;
+    line-height: 1.55;
+    color: var(--ink-2);
+  }
+  .panel-actions {
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .panel-link {
+    background: none;
+    border: 0;
+    padding: 0;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink-2);
+  }
+  .panel-link:hover {
+    color: var(--accent);
+  }
+
+  /* Directory */
+  .directory-section {
+    padding: 56px 0 40px;
+  }
+  .dir-head,
+  .sec-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 20px;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+  }
+  .sec-kicker {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--accent);
+    margin-bottom: 5px;
+  }
+  .dir-head h2,
+  .sec-head h2 {
+    font-family: var(--font-serif);
+    font-size: clamp(1.65rem, 2.8vw, 2.2rem);
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    margin: 0;
+    line-height: 1.15;
+  }
+  .sec-more {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--accent);
+  }
+  .sec-more:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .dir-controls {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .select-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-pill);
+    padding: 0 12px;
+    height: 38px;
+    font-size: 13px;
+  }
+  .select-label {
+    color: var(--ink-3);
+    font-weight: 600;
+  }
+  .select-wrap select {
+    border: 0;
+    background: transparent;
+    font-weight: 600;
+    color: var(--ink);
+    outline: none;
+    cursor: pointer;
+  }
+  .dept-bar {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+  }
+  .dir-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 13px;
+    color: var(--ink-3);
+    margin-bottom: 20px;
+  }
+  .reset-btn {
+    background: none;
+    border: 0;
+    padding: 0;
+    color: var(--accent);
+    font-weight: 600;
+    cursor: pointer;
+    font-size: 13px;
+  }
+  .card-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px;
+  }
+  .empty-box {
+    text-align: center;
+    padding: 48px 20px;
+    background: var(--bg-surface);
+    border: 1px dashed var(--border-strong);
+    border-radius: var(--radius-md);
+  }
+  .empty-box p {
+    margin: 0 0 14px;
+    color: var(--ink-2);
+  }
+
+  /* Jobs Section */
+  .jobs-section {
+    padding: 48px 0;
+    border-top: 1px solid var(--border);
+  }
+  .jobs-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .job-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    transition: border-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+  }
+  .job-card:hover {
+    border-color: var(--accent);
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-card);
+  }
+  .job-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .job-card h3 {
+    font-family: var(--font-serif);
+    font-size: 19px;
+    font-weight: 600;
+    line-height: 1.25;
+    margin: 0;
+    color: var(--ink);
+  }
+  .job-card p {
+    margin: 0;
+    font-size: 13.5px;
+    line-height: 1.55;
+    color: var(--ink-2);
+  }
+
+  /* Radar & Calculator */
+  .radar-section {
+    padding: 48px 0 16px;
+    border-top: 1px solid var(--border);
+  }
+  .radar-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.9fr);
+    gap: 28px;
+    align-items: start;
+  }
+  .radar-box {
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 28px;
+    box-shadow: var(--shadow-sm);
+  }
+  .radar-desc {
+    margin: 0 0 20px;
+    font-size: 14.5px;
+    color: var(--ink-2);
+  }
+  .updates-list {
+    list-style: none;
+    margin: 0 0 22px;
+    padding: 0;
+    border-top: 1px solid var(--border);
+  }
+  .updates-list li {
+    display: grid;
+    grid-template-columns: 94px 104px 1fr;
+    gap: 12px;
+    align-items: baseline;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 14px;
+  }
+  .upd-date {
+    font-size: 12px;
+    color: var(--ink-3);
+  }
+  .upd-tool {
+    font-weight: 700;
+    color: var(--accent);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .upd-title {
+    color: var(--ink);
+    font-weight: 500;
+  }
+  .upd-title:hover {
+    color: var(--accent);
+  }
+  .tool-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+  }
+  .tool-pill {
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 5px 11px;
+    border-radius: var(--radius-pill);
+    background: var(--bg-subtle);
+    color: var(--ink-2);
+    border: 1px solid transparent;
+    transition: all 0.14s ease;
+  }
+  .tool-pill:hover {
+    border-color: var(--ink);
+    color: var(--ink);
+  }
+  .tool-pill.is-more {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  .calc-callout {
+    background: var(--bg-subtle);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-lg);
+    padding: 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .calc-callout h2 {
+    font-family: var(--font-serif);
+    font-size: 27px;
+    font-weight: 600;
+    line-height: 1.18;
+    letter-spacing: -0.02em;
+    margin: 0;
+  }
+  .calc-callout p {
+    margin: 0;
+    font-size: 14.5px;
+    line-height: 1.6;
+    color: var(--ink-2);
+  }
+  .calc-bullets {
+    margin: 0;
+    padding-left: 18px;
+    font-size: 13.5px;
+    color: var(--ink-2);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .calc-callout .btn {
+    align-self: flex-start;
+    margin-top: 6px;
+  }
+
+  .digest-section {
+    padding: 40px 0 0;
+  }
+
+  @media (max-width: 1024px) {
+    .card-grid,
+    .jobs-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .hero-grid,
+    .radar-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+  @media (max-width: 640px) {
+    .hero {
+      padding: 36px 0 36px;
+    }
+    .card-grid,
+    .jobs-grid {
+      grid-template-columns: 1fr;
+    }
+    .updates-list li {
+      grid-template-columns: 1fr;
+      gap: 2px;
+    }
+  }
+</style>

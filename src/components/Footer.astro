@@ -1,68 +1,64 @@
 ---
-interface Props {
-  lang: string;
-}
-const { lang } = Astro.props;
-
-const labels = {
-  content: lang === 'zh' ? '内容' : lang === 'ja' ? 'コンテンツ' : 'Content',
-  site: lang === 'zh' ? '网站' : lang === 'ja' ? 'サイト' : 'Site',
-  daily: lang === 'zh' ? '每日简报' : lang === 'ja' ? 'デイリーブリーフ' : 'Daily Brief',
-  watchlist: lang === 'zh' ? 'Watchlist 工具雷达' : lang === 'ja' ? 'ウォッチリスト' : 'Watchlist',
-  rss: lang === 'zh' ? 'RSS 订阅' : lang === 'ja' ? 'RSS' : 'RSS feed',
-  library: lang === 'zh' ? '资料库（存档）' : lang === 'ja' ? 'ライブラリ（アーカイブ）' : 'Library (archive)',
-  about: lang === 'zh' ? '关于' : lang === 'ja' ? 'About' : 'About',
-  terms: lang === 'zh' ? '服务条款' : lang === 'ja' ? '利用規約' : 'Terms of Service',
-  privacy: lang === 'zh' ? '隐私政策' : lang === 'ja' ? 'プライバシーポリシー' : 'Privacy Policy',
-  cookies: lang === 'zh' ? '隐私设置' : lang === 'ja' ? 'Cookie設定' : 'Cookie Settings',
-  tagline:
-    lang === 'zh'
-      ? '免费的每日 AI 简报，外加每天两次监控 28 个 AI 工具的 Watchlist。'
-      : lang === 'ja'
-        ? '無料のデイリーAIブリーフと、28のAIツールを1日2回監視するウォッチリスト。'
-        : 'A free daily AI brief, plus a Watchlist that checks 28 AI tools twice a day.',
-  copy:
-    lang === 'zh'
-      ? 'AI 一人公司的内容站'
-      : lang === 'ja'
-        ? 'ソロビルダーのためのAIメディア'
-        : 'AI-first media for solo builders',
-};
+import { DEPARTMENTS } from '../data/departments';
 ---
 
 <footer class="site-footer">
   <div class="container">
-    <div class="foot-grid">
-      <div class="foot-brand">
-        <span class="foot-logo">AIandBusiness</span>
-        <p>{labels.tagline}</p>
-      </div>
-      <div class="foot-cols">
-        <div>
-          <div class="foot-col-title">{labels.content}</div>
-          <div class="foot-links">
-            <a href={`/${lang}/daily/`}>{labels.daily}</a>
-            <a href={`/${lang}/watchlist/`}>{labels.watchlist}</a>
-            <a href={`/rss.xml?lang=${lang}`}>{labels.rss}</a>
-          </div>
+    <div class="footer-top">
+      <div class="footer-brand">
+        <a href="/" class="footer-logo">
+          <span class="footer-mark" aria-hidden="true">AB</span>
+          <span>AIandBusiness</span>
+        </a>
+        <p class="footer-tagline">
+          An independent, open library of verified AI business workflows, official tool release tracking, and practical calculators for solo founders and lean teams.
+        </p>
+        <div class="footer-pledge">
+          <span class="pledge-dot" aria-hidden="true"></span>
+          100% Free · No Ads · No Affiliate Links · Primary Sources Only
         </div>
-        <div>
-          <div class="foot-col-title">{labels.site}</div>
-          <div class="foot-links">
-            <a href="https://docs.aiandbusiness.com/" target="_blank" rel="noopener noreferrer">{labels.library}</a>
-            <a href={`/${lang}/about/`}>{labels.about}</a>
-            <a href={`/${lang}/terms/`}>{labels.terms}</a>
-            <a href={`/${lang}/privacy/`}>{labels.privacy}</a>
-            <button type="button" class="foot-link-button" data-open-consent>{labels.cookies}</button>
-          </div>
+      </div>
+
+      <div class="footer-columns">
+        <div class="footer-col">
+          <h3>Library</h3>
+          <ul>
+            <li><a href="/">All Use Cases</a></li>
+            <li><a href="/tools/">Tools Radar (28)</a></li>
+            <li><a href="/calculator/">ROI Calculator</a></li>
+            <li><a href="/submit/">Submit a Workflow</a></li>
+            <li><a href="/rss.xml">RSS Feed</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h3>Departments</h3>
+          <ul>
+            {DEPARTMENTS.map((dept) => (
+              <li><a href={`/workflows/${dept.id}/`}>{dept.shortName}</a></li>
+            ))}
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h3>Editorial</h3>
+          <ul>
+            <li><a href="/about/">Independence Charter</a></li>
+            <li><a href="/about/#standards">Verification Standards</a></li>
+            <li><a href="/privacy/">Privacy Policy</a></li>
+            <li><a href="/terms/">Terms of Use</a></li>
+            <li><button type="button" class="footer-text-btn" data-open-consent>Privacy Preferences</button></li>
+          </ul>
         </div>
       </div>
     </div>
-    <div class="foot-bottom">
-      <span class="foot-copy">© {new Date().getFullYear()} AIandBusiness.com · {labels.copy}</span>
-      <div class="foot-legal">
-        <a href={`/${lang}/terms/`}>{labels.terms}</a>
-        <a href={`/${lang}/privacy/`}>{labels.privacy}</a>
+
+    <div class="footer-bottom">
+      <span>© {new Date().getFullYear()} AIandBusiness.com · Independent non-commercial research library.</span>
+      <div class="footer-bottom-links">
+        <a href="/sitemap-index.xml">Sitemap</a>
+        <a href="/rss.xml">RSS</a>
+        <a href="/about/">About</a>
       </div>
     </div>
   </div>
@@ -70,8 +66,8 @@ const labels = {
 
 <script is:inline>
   (() => {
-    document.querySelectorAll('[data-open-consent]').forEach((button) => {
-      button.addEventListener('click', () => {
+    document.querySelectorAll('[data-open-consent]').forEach((btn) => {
+      btn.addEventListener('click', () => {
         window.dispatchEvent(new CustomEvent('aib:open-consent-settings'));
       });
     });
@@ -80,86 +76,129 @@ const labels = {
 
 <style>
   .site-footer {
-    background: var(--ink);
-    color: var(--paper);
-    padding: 64px 0 36px;
-    border-top: 2px solid var(--ink);
+    background: var(--bg-dark);
+    color: rgba(250, 248, 244, 0.78);
+    padding: 68px 0 36px;
+    margin-top: 84px;
+    border-top: 1px solid rgba(250, 248, 244, 0.08);
   }
-  .foot-grid {
-    display: flex;
-    justify-content: space-between;
-    gap: 48px;
-    flex-wrap: wrap;
-    margin-bottom: 56px;
+  .footer-top {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.5fr);
+    gap: 56px;
+    padding-bottom: 48px;
+    border-bottom: 1px solid rgba(250, 248, 244, 0.12);
   }
-  .foot-logo {
-    font-family: var(--display);
-    font-weight: 700;
-    font-size: 20px;
+  .footer-logo {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-family: var(--font-serif);
+    font-size: 21px;
+    font-weight: 600;
     letter-spacing: -0.02em;
-    color: var(--paper);
+    color: #FAF8F4;
   }
-  .foot-brand p {
-    font-size: 14px;
-    color: rgba(255, 251, 242, 0.5);
-    max-width: 300px;
-    margin-top: 12px;
-    line-height: 1.6;
+  .footer-mark {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    background: #FAF8F4;
+    color: var(--bg-dark);
+    display: grid;
+    place-items: center;
+    font-family: var(--font-sans);
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
   }
-  .foot-cols {
-    display: flex;
-    gap: 72px;
-    flex-wrap: wrap;
+  .footer-tagline {
+    margin: 16px 0 20px;
+    max-width: 380px;
+    font-size: 14.5px;
+    line-height: 1.65;
+    color: rgba(250, 248, 244, 0.65);
   }
-  .foot-col-title {
-    font-family: var(--display);
-    font-size: 13px;
+  .footer-pledge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #9ED8C1;
+    background: rgba(22, 91, 70, 0.25);
+    border: 1px solid rgba(158, 216, 193, 0.24);
+    border-radius: 999px;
+    padding: 6px 13px;
+  }
+  .pledge-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #67D6A7;
+  }
+  .footer-columns {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 32px;
+  }
+  .footer-col h3 {
+    font-size: 12px;
     font-weight: 700;
-    color: var(--yellow);
-    margin-bottom: 16px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: rgba(250, 248, 244, 0.45);
+    margin: 0 0 16px;
   }
-  .foot-links {
+  .footer-col ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
     display: flex;
     flex-direction: column;
     gap: 10px;
-    align-items: flex-start;
   }
-  .foot-links a,
-  .foot-link-button {
+  .footer-col a,
+  .footer-text-btn {
     font-size: 14px;
-    color: rgba(255, 251, 242, 0.65);
-    transition: color 0.15s;
-    background: transparent;
+    color: rgba(250, 248, 244, 0.78);
+    transition: color 0.15s ease;
+    background: none;
     border: 0;
     padding: 0;
     cursor: pointer;
     text-align: left;
-    font-family: inherit;
   }
-  .foot-links a:hover,
-  .foot-link-button:hover {
-    color: var(--yellow);
+  .footer-col a:hover,
+  .footer-text-btn:hover {
+    color: #FFFFFF;
   }
-  .foot-bottom {
-    border-top: 1.5px solid rgba(255, 251, 242, 0.15);
-    padding-top: 28px;
+  .footer-bottom {
+    padding-top: 26px;
     display: flex;
-    justify-content: space-between;
     align-items: center;
-    gap: 16px;
+    justify-content: space-between;
     flex-wrap: wrap;
-  }
-  .foot-copy {
+    gap: 16px;
     font-size: 13px;
-    color: rgba(255, 251, 242, 0.4);
+    color: rgba(250, 248, 244, 0.48);
   }
-  .foot-legal {
+  .footer-bottom-links {
     display: flex;
-    gap: 24px;
+    gap: 20px;
   }
-  .foot-legal a {
-    font-size: 13px;
-    color: rgba(255, 251, 242, 0.4);
+  .footer-bottom-links a:hover {
+    color: #FAF8F4;
   }
-  .foot-legal a:hover { color: var(--yellow); }
+  @media (max-width: 860px) {
+    .footer-top {
+      grid-template-columns: 1fr;
+      gap: 40px;
+    }
+  }
+  @media (max-width: 540px) {
+    .footer-columns {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
 </style>
